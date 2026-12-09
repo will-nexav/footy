@@ -13,22 +13,24 @@
   var MOVE_MS = 1400;
   var HOLD_MS = 700;
 
-  function st(text, pos, ball) { return { text: text, pos: pos, ball: ball }; }
+  function st(text, pos, ball, opp) { var o = { text: text, pos: pos, ball: ball }; if (opp) o.opp = opp; return o; }
   // Player order on the tactics board matches lineup slot order: GK, back line, midfield, forward.
   function mirrorSteps(steps, texts) {
     var m = function (q) { return [q[0], 68 - q[1]]; };
     return steps.map(function (s, i) {
       var p = s.pos;
-      return { text: texts[i], pos: [m(p[0]), m(p[2]), m(p[1]), m(p[5]), m(p[4]), m(p[3]), m(p[6])], ball: m(s.ball) };
+      var o = { text: texts[i], pos: [m(p[0]), m(p[2]), m(p[1]), m(p[5]), m(p[4]), m(p[3]), m(p[6])], ball: m(s.ball) };
+      if (s.opp) o.opp = s.opp.map(m);
+      return o;
     });
   }
   function seedPlays() {
     var buildup = [
-      st('GK has it. Both defenders split out really wide.', [[4, 34], [14, 9], [14, 59], [40, 8], [28, 34], [42, 60], [62, 34]], [5, 34]),
-      st('GK plays out to the left back. Now get close: center mid and left wing come short.', [[4, 34], [16, 10], [14, 58], [30, 10], [25, 20], [44, 60], [56, 28]], [16, 10]),
-      st('Quick pass inside to the center mid. Right wing holds the far touchline.', [[6, 34], [20, 11], [22, 56], [34, 10], [24, 18], [48, 60], [58, 32]], [24, 18]),
-      st('Center mid switches the play to the right wing, out wide.', [[8, 34], [24, 10], [28, 54], [44, 12], [28, 24], [52, 59], [64, 38]], [52, 59]),
-      st('Right wing attacks the space. Forward and left wing get in the box.', [[10, 34], [30, 14], [36, 52], [70, 16], [40, 32], [70, 58], [82, 38]], [70, 58])
+      st('Milton has it. Will and Arham split wide.', [[4, 34], [14, 10], [14, 58], [36, 9], [26, 32], [44, 60], [62, 34]], [5, 34], [[101, 34], [78, 22], [78, 46], [54, 14], [52, 34], [54, 54], [34, 34]]),
+      st('Milton to Will. Make a triangle with Dylan and Ethan: short, but not too close.', [[4, 34], [16, 12], [16, 56], [32, 8], [28, 24], [44, 60], [58, 30]], [16, 12], [[101, 34], [70, 22], [70, 44], [30, 16], [40, 30], [46, 50], [22, 19]]),
+      st('Will plays into Ethan.', [[6, 34], [18, 12], [20, 56], [34, 9], [28, 24], [44, 60], [58, 32]], [28, 24], [[101, 34], [70, 22], [70, 44], [33, 15], [37, 29], [44, 48], [21, 17]]),
+      st('Ethan switches to Arham on the right.', [[6, 34], [20, 13], [24, 56], [38, 12], [30, 28], [42, 60], [56, 40]], [24, 56], [[101, 34], [66, 26], [68, 44], [30, 21], [37, 31], [40, 46], [24, 22]]),
+      st('Arham looks for Joey wide or the striker.', [[8, 34], [24, 15], [28, 54], [44, 16], [34, 32], [48, 60], [56, 42]], [48, 60], [[101, 34], [64, 30], [64, 48], [36, 21], [41, 37], [46, 54], [28, 30]])
     ];
     return {
       longthrow: {
@@ -41,17 +43,17 @@
         ]
       },
       buildup: {
-        title: 'Start left, switch right', note: 'Defenders split really wide. After the first pass, get close. Aim to switch to a winger.',
+        title: 'Start left, switch right', note: 'Defenders split wide. Play in triangles in short spaces, then Ethan switches it.',
         steps: buildup
       },
       buildupR: {
         title: 'Start right, switch left', note: 'Mirror of Start left. Same ideas, other side.',
         steps: mirrorSteps(buildup, [
-          'GK has it. Both defenders split out really wide.',
-          'GK plays out to the right back. Now get close: center mid and right wing come short.',
-          'Quick pass inside to the center mid. Left wing holds the far touchline.',
-          'Center mid switches the play to the left wing, out wide.',
-          'Left wing attacks the space. Forward and right wing get in the box.'
+          'Milton has it. Will and Arham split wide.',
+          'Milton to Arham. Make a triangle with Joey and Ethan: short, but not too close.',
+          'Arham plays into Ethan.',
+          'Ethan switches to Will on the left.',
+          'Will looks for Dylan wide or the striker.'
         ])
       },
       defense: {
@@ -76,7 +78,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 5,
+      v: 1, seedV: 6,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -103,6 +105,7 @@
     out.plays = Object.assign(seedPlays(), d.plays || {});
     if ((d.seedV || 1) < 3) { var sp = seedPlays(); ['longthrow', 'buildup', 'buildupR', 'longkick'].forEach(function (k) { out.plays[k] = sp[k]; }); out.seedV = 3; }
     if ((out.seedV || 1) < 5) { out.plays.longthrow = seedPlays().longthrow; out.seedV = 5; }
+    if ((out.seedV || 1) < 6) { out.plays.buildup = seedPlays().buildup; out.plays.buildupR = seedPlays().buildupR; out.seedV = 6; }
     if (!out.lineup || !Array.isArray(out.lineup.slots)) out.lineup = base.lineup;
     if (!Array.isArray(out.lineup.backups) || out.lineup.backups.length !== 7) out.lineup.backups = [null, null, null, null, null, null, null];
     delete out.lineup.subs;
@@ -403,7 +406,7 @@
           '<ol class="steps">' + steps + '</ol>' +
           (ui.edit ? '<div class="hint">Drag players and the ball to set this step. Tap a number to pick a step.</div>' +
             '<div class="row"><button class="btn small" data-act="addstep">Add step</button><button class="btn small danger" data-act="delstep"' + (p.steps.length < 2 ? ' disabled' : '') + '>Delete</button><button class="btn small" data-act="resetplay">Reset</button></div>'
-            : '<div class="row hint"><span><span style="color:var(--lime);font-weight:700">solid</span> = ball</span><span><span style="color:var(--text);font-weight:700">dashed</span> = run</span></div>') +
+            : '<div class="row hint"><span><span style="color:var(--lime);font-weight:700">solid</span> = ball</span><span><span style="color:var(--text);font-weight:700">dashed</span> = run</span>' + (p.steps.some(function (x) { return x.opp; }) ? '<span><span style="color:var(--orange);font-weight:700">orange</span> = opponents</span>' : '') + '</div>') +
           '<div class="row" style="margin-top:auto">' +
             '<button class="btn small" data-act="edit">' + (ui.edit ? 'Done editing' : 'Edit') + '</button>' +
             '<button class="btn small primary" data-act="full">' + (ui.full ? 'Exit full screen' : 'Full screen') + '</button>' +
@@ -434,6 +437,11 @@
         '<circle r="2.9" fill="#F4F7F5" stroke="rgba(0,0,0,0.25)" stroke-width="0.3"></circle>' +
         '<text y="1" text-anchor="middle" font-size="2.6" font-weight="700" fill="#0E1512" font-family="Space Grotesk, sans-serif">' + esc(names[i].num) + '</text>' +
         '<text y="5.6" text-anchor="middle" font-size="2" font-weight="600" fill="#EEF3EF" stroke="#0E1512" stroke-width="0.6" paint-order="stroke" font-family="Inter, sans-serif">' + esc(names[i].name) + '</text></g>';
+    }
+    if (p.steps.some(function (x) { return x.opp; })) {
+      for (var j = 0; j < 7; j++) {
+        html += '<g class="pl" data-p="o' + j + '" style="cursor:' + (ui.edit ? 'grab' : 'default') + '"><circle r="2.5" fill="#F2A65A" stroke="#0E1512" stroke-width="0.4"></circle></g>';
+      }
     }
     html += '<g class="pl" data-p="ball" style="cursor:' + (ui.edit ? 'grab' : 'default') + '"><circle r="1.2" fill="#FFFFFF" stroke="#0E1512" stroke-width="0.35"></circle></g>';
     svg.innerHTML = html;
@@ -469,10 +477,13 @@
     var nodes = document.querySelectorAll('#board .pl'), pos = [];
     Array.prototype.forEach.call(nodes, function (n) {
       var k = n.getAttribute('data-p');
-      var pa = k === 'ball' ? a.ball : a.pos[k], pb = k === 'ball' ? b.ball : b.pos[k];
+      var pa, pb;
+      if (k === 'ball') { pa = a.ball; pb = b.ball; }
+      else if (k.charAt(0) === 'o') { var oi = Number(k.slice(1)); pa = (a.opp || [])[oi] || [-10, -10]; pb = (b.opp || a.opp || [])[oi] || pa; }
+      else { pa = a.pos[k]; pb = b.pos[k]; }
       var x = pa[0] + (pb[0] - pa[0]) * t, y = pa[1] + (pb[1] - pa[1]) * t;
       if (k === 'ball') { pos.forEach(function (q) { if (Math.abs(q[0] - x) < 2.4 && Math.abs(q[1] - y) < 2.4) { x = q[0] + 2.6; y = q[1] + 1.6; } }); }
-      else pos[k] = [x, y];
+      else if (k.charAt(0) !== 'o') pos[k] = [x, y];
       n.setAttribute('transform', 'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ')');
     });
   }
@@ -527,7 +538,9 @@
     var x = Math.max(1, Math.min(104, loc.x)), y = Math.max(1, Math.min(67, loc.y));
     var s = play().steps[ui.anim.from];
     var r = [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
-    if (drag.k === 'ball') s.ball = r; else s.pos[drag.k] = r;
+    if (drag.k === 'ball') s.ball = r;
+    else if (drag.k.charAt(0) === 'o') { if (s.opp) s.opp[Number(drag.k.slice(1))] = r; }
+    else s.pos[drag.k] = r;
     placeAt(ui.anim.from, 0);
   });
   document.addEventListener('pointerup', function () { if (drag) { drag = null; save(); } });
@@ -626,7 +639,8 @@
       case 'full': ui.full = !ui.full; render(); break;
       case 'addstep': {
         var pl = play(), cur = pl.steps[ui.anim.from];
-        pl.steps.splice(ui.anim.from + 1, 0, { text: 'New step', pos: clone(cur.pos), ball: clone(cur.ball) });
+        var ns = { text: 'New step', pos: clone(cur.pos), ball: clone(cur.ball) }; if (cur.opp) ns.opp = clone(cur.opp);
+        pl.steps.splice(ui.anim.from + 1, 0, ns);
         ui.anim.from += 1; save(); render(); break;
       }
       case 'delstep': {
