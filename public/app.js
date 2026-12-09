@@ -87,7 +87,7 @@
   // ---------- state + sync ----------
   var S = freshState();
   var ui = {
-    tab: 'lineup', sel: null, editId: null, draft: { name: '', num: '', positions: [] }, confirmRemove: false,
+    tab: 'lineup', sel: null, editId: null, draft: { name: '', num: '', positions: [], foot: 'R', longThrow: false, reserve: false }, confirmRemove: false,
     mode: 'starter',
     ptype: 'longthrow', edit: false, full: false,
     anim: { from: 0, prog: 0, playing: false, phase: 'move', t0: 0 }
@@ -107,6 +107,7 @@
     delete out.lineup.subs;
     out.members = (out.members || []).map(function (m) {
       if (!Array.isArray(m.positions)) { m.positions = m.pos ? [m.pos] : ['MID']; delete m.pos; }
+      if (!m.foot) m.foot = 'R';
       return m;
     });
     return out;
@@ -165,7 +166,17 @@
   function starters() { return S.lineup.slots.filter(function (id) { return id && member(id) && member(id).in; }); }
   function benchPlayers() {
     var on = S.lineup.slots;
-    return sortedMembers().filter(function (m) { return m.in && on.indexOf(m.id) === -1; });
+    return sortedMembers().filter(function (m) { return m.in && !m.reserve && on.indexOf(m.id) === -1; });
+  }
+  function reservePlayers() {
+    var on = S.lineup.slots;
+    return sortedMembers().filter(function (m) { return m.in && m.reserve && on.indexOf(m.id) === -1; });
+  }
+  var FOOT = { R: 'Right', L: 'Left', B: 'Both' };
+  function badges(m) {
+    return (m.reserve ? ' <span class="lt res">RESERVE</span>' : '') +
+      (m.foot === 'L' ? ' <span class="lt">LEFT FOOT</span>' : m.foot === 'B' ? ' <span class="lt">BOTH FEET</span>' : '') +
+      (m.longThrow ? ' <span class="lt">LONG THROW</span>' : '');
   }
   function throwers() { return sortedMembers().filter(function (m) { return m.longThrow && m.in; }); }
   function posText(m) { return (m.positions || []).join(' / '); }
@@ -208,7 +219,7 @@
     return r;
   }
   function card(m, extra, sel) {
-    return '<button class="bench-card' + (sel ? ' sel' : '') + '" data-act="bench" data-id="' + m.id + '"><span class="num">' + esc(m.num || '?') + '</span><span class="who"><b>' + esc(m.name) + '</b><span>' + esc(posText(m)) + (extra ? '  |  ' + extra : '') + '</span></span></button>';
+    return '<button class="bench-card' + (sel ? ' sel' : '') + '" data-act="bench" data-id="' + m.id + '"><span class="num">' + esc(m.num || '?') + '</span><span class="who"><b>' + esc(m.name) + '</b><span>' + esc(posText(m)) + (m.foot === 'L' ? '  |  Left foot' : m.foot === 'B' ? '  |  Both feet' : '') + (extra ? '  |  ' + extra : '') + '</span></span></button>';
   }
 
   function lineupView() {
@@ -231,6 +242,8 @@
       var i = ui.sel.i, mode = ui.mode, cur = S.lineup.slots[i], bk = backups[i];
       var pool = sortedMembers().filter(function (m) { return m.in && m.id !== (mode === 'starter' ? cur : bk) && (mode === 'backup' ? m.id !== cur : S.lineup.slots.indexOf(m.id) === -1); });
       pool.sort(function (x, y) { return fitScore(y, i) - fitScore(x, i); });
+      var reserves = pool.filter(function (m) { return m.reserve; });
+      pool = pool.filter(function (m) { return !m.reserve; });
       var best = pool.filter(function (m) { return fitScore(m, i) > 0; });
       var rest = pool.filter(function (m) { return fitScore(m, i) === 0; });
       var tag = function (m) { var st = S.lineup.slots.indexOf(m.id); return st !== -1 ? 'starting ' + FORMS[S.lineup.formation].roles[st] : ''; };
@@ -239,6 +252,7 @@
         '<div class="label" style="margin-bottom:8px">Best options</div>' +
         (best.length ? '<div class="bench">' + best.map(function (m) { return card(m, tag(m)); }).join('') + '</div>' : '<div class="empty-note">Nobody lists this position.</div>') +
         (rest.length ? '<div class="label" style="margin:16px 0 8px">Others</div><div class="bench">' + rest.map(function (m) { return card(m, tag(m)); }).join('') + '</div>' : '') +
+        (reserves.length ? '<div class="label" style="margin:16px 0 8px">Reserves</div><div class="bench">' + reserves.map(function (m) { return card(m, tag(m)); }).join('') + '</div>' : '') +
         '<div class="row" style="margin-top:14px">' +
           (mode === 'starter' && cur ? '<button class="btn small" data-act="toBench">Move ' + esc(nm(cur)) + ' to bench</button>' : '') +
           (mode === 'backup' && bk ? '<button class="btn small" data-act="clearBackup">Remove 2nd option</button>' : '') +
@@ -248,7 +262,11 @@
         return card(m, '', ui.sel && ui.sel.kind === 'bench' && ui.sel.id === m.id);
       }).join('') + '</div>' : '<div class="empty-note">' + (S.members.length ? 'Everyone available is on the pitch.' : 'No players yet. Add your squad in Members.') + '</div>';
       var hint = ui.sel ? 'Now tap a position to put them in.' : 'Tap a position to see the best options.';
-      panel = '<div class="panel"><div class="panel-head"><h2>Bench (' + bench.length + ')</h2><span class="hint">' + hint + '</span></div>' + benchHtml + '</div>';
+      var res = reservePlayers();
+      var short = S.members.filter(function (m) { return m.in && !m.reserve; }).length < 7;
+      panel = '<div class="panel"><div class="panel-head"><h2>Bench (' + bench.length + ')</h2><span class="hint">' + hint + '</span></div>' + benchHtml +
+        (res.length ? '<div class="panel-head" style="margin:18px 0 10px"><h2 style="font-size:17px">Reserves (' + res.length + ')</h2>' + (short ? '<span class="hint low">Short this week: use a reserve</span>' : '<span class="hint">If we are short</span>') + '</div><div class="bench">' +
+          res.map(function (m) { return card(m, '', ui.sel && ui.sel.kind === 'bench' && ui.sel.id === m.id); }).join('') + '</div>' : '') + '</div>';
     }
 
     return '<div class="cols">' +
@@ -284,34 +302,47 @@
   }
 
   // ---------- members ----------
-  function membersView() {
-    var list = sortedMembers();
-    var inCount = list.filter(function (m) { return m.in; }).length;
-    var rows = list.map(function (m) {
+  function memberRows(list) {
+    return list.map(function (m) {
       return '<div class="mrow' + (ui.editId === m.id ? ' editing' : '') + '" data-act="editm" data-id="' + m.id + '" role="button" tabindex="0">' +
-        '<span class="n">' + esc(m.num) + '</span><span style="font-weight:600">' + esc(m.name) + (m.longThrow ? ' <span class="lt">LONG THROW</span>' : '') + '</span><span style="color:var(--soft)">' + esc(posText(m)) + '</span>' +
+        '<span class="n">' + esc(m.num) + '</span><span style="font-weight:600">' + esc(m.name) + badges(m) + '</span><span style="color:var(--soft)">' + esc(posText(m)) + '</span>' +
         '<span class="inout"><button data-act="setin" data-id="' + m.id + '" class="' + (m.in ? 'in' : '') + '">In</button><button data-act="setout" data-id="' + m.id + '" class="' + (m.in ? '' : 'out') + '">Out</button></span></div>';
     }).join('');
+  }
+  function membersView() {
+    var all = sortedMembers();
+    var squad = all.filter(function (m) { return !m.reserve; }), res = all.filter(function (m) { return m.reserve; });
+    var inCount = squad.filter(function (m) { return m.in; }).length;
+    var head = '<div class="table-head label"><span>No.</span><span>Name</span><span>Pos</span><span>This week</span></div>';
     var d = ui.draft, editing = !!ui.editId;
+    var seg = function (act, opts, cur) {
+      return '<div class="seg3">' + opts.map(function (o) { return '<button type="button" data-act="' + act + '" data-v="' + o[0] + '" class="' + (cur === o[0] ? 'on' : '') + '" aria-pressed="' + (cur === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
+    };
     return '<div class="cols">' +
-      '<section class="panel" style="flex:1;min-width:0">' +
-        '<div class="panel-head"><h1 style="font-size:24px">Squad (' + list.length + ')</h1><span class="hint"><strong style="color:var(--lime)">' + inCount + ' in</strong> this week, ' + (list.length - inCount) + ' out</span></div>' +
-        (list.length ? '<div class="table-head label"><span>No.</span><span>Name</span><span>Pos</span><span>This week</span></div>' + rows
-          : '<div class="empty-note">No players yet. Add your squad to build a lineup.</div>') +
+      '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:18px">' +
+      '<section class="panel">' +
+        '<div class="panel-head"><h1 style="font-size:24px">Squad (' + squad.length + ')</h1><span class="hint"><strong style="color:var(--lime)">' + inCount + ' in</strong> this week' + (inCount < 7 && squad.length ? ', <span class="low">short, use a reserve</span>' : '') + '</span></div>' +
+        (squad.length ? head + memberRows(squad) : '<div class="empty-note">No players yet. Add your squad to build a lineup.</div>') +
       '</section>' +
+      '<section class="panel">' +
+        '<div class="panel-head"><h2>Reserves (' + res.length + ')</h2><span class="hint">Our subs when we have too few</span></div>' +
+        (res.length ? head + memberRows(res) : '<div class="empty-note">No reserves yet. Add a player and set them to Reserve.</div>') +
+      '</section></div>' +
       '<section class="side" style="flex:none;width:360px;max-width:100%">' +
         '<form class="panel form" data-act="savem" autocomplete="off">' +
           '<h2 style="font-size:20px">' + (editing ? 'Edit player' : 'Add player') + '</h2>' +
+          seg('type', [['squad', 'Squad'], ['reserve', 'Reserve']], d.reserve ? 'reserve' : 'squad') +
           '<label>Name<input type="text" name="name" placeholder="Player name" value="' + esc(d.name) + '" required></label>' +
           '<label>Number<input type="number" name="num" inputmode="numeric" min="0" max="99" placeholder="e.g. 10" value="' + esc(d.num) + '"></label>' +
-          '<div class="form"><span class="label" style="letter-spacing:0;text-transform:none;font-size:13px">Positions (pick all that fit)</span><div class="pos4">' +
+          '<div class="form" style="gap:6px"><span class="flabel">Positions (pick all that fit)</span><div class="pos4">' +
             POS.map(function (p) { return '<button type="button" data-act="pos" data-p="' + p + '" class="' + (d.positions.indexOf(p) !== -1 ? 'on' : '') + '" aria-pressed="' + (d.positions.indexOf(p) !== -1) + '">' + p + '</button>'; }).join('') +
           '</div></div>' +
-          '<button type="button" class="btn' + (d.longThrow ? ' solid' : '') + '" data-act="lt" aria-pressed="' + !!d.longThrow + '">' + (d.longThrow ? 'Has a long throw: yes' : 'Has a long throw?') + '</button>' +
-          '<button type="submit" class="btn primary">' + (editing ? 'Save changes' : 'Add to squad') + '</button>' +
+          '<div class="form" style="gap:6px"><span class="flabel">Foot</span>' + seg('foot', [['R', 'Right'], ['L', 'Left'], ['B', 'Both']], d.foot || 'R') + '</div>' +
+          '<div class="form" style="gap:6px"><span class="flabel">Long throw</span>' + seg('lt', [['no', 'No'], ['yes', 'Yes']], d.longThrow ? 'yes' : 'no') + '</div>' +
+          '<button type="submit" class="btn primary">' + (editing ? 'Save changes' : 'Add player') + '</button>' +
           (editing ? '<div class="row"><button type="button" class="btn small" data-act="cancelm">Cancel</button><button type="button" class="btn small danger" data-act="delm">' + (ui.confirmRemove ? 'Tap again to remove' : 'Remove player') + '</button></div>' : '') +
         '</form>' +
-        '<div class="panel" style="font-size:14px;color:var(--soft);line-height:1.5">Players marked <strong style="color:var(--text)">Out</strong> drop off the Lineup tab for this week. Tap a row to edit or remove.</div>' +
+        '<div class="panel" style="font-size:14px;color:var(--soft);line-height:1.5">Players marked <strong style="color:var(--text)">Out</strong> drop off the Lineup tab for this week. Reserves show under the bench on Lineup. Tap a row to edit.</div>' +
       '</section></div>';
   }
 
@@ -549,7 +580,7 @@
       case 'editm': {
         var mm = member(d.id); if (!mm) break;
         ui.editId = mm.id; ui.confirmRemove = false;
-        ui.draft = { name: mm.name, num: mm.num, positions: (mm.positions || ['MID']).slice(), longThrow: !!mm.longThrow };
+        ui.draft = { name: mm.name, num: mm.num, positions: (mm.positions || ['MID']).slice(), longThrow: !!mm.longThrow, foot: mm.foot || 'R', reserve: !!mm.reserve };
         render(); break;
       }
       case 'pos': {
@@ -559,15 +590,17 @@
         ui.draft.positions = POS.filter(function (x) { return ps.indexOf(x) !== -1; });
         render(); break;
       }
-      case 'lt': syncDraft(); ui.draft.longThrow = !ui.draft.longThrow; render(); break;
-      case 'cancelm': ui.editId = null; ui.confirmRemove = false; ui.draft = { name: '', num: '', positions: [] }; render(); break;
+      case 'lt': syncDraft(); ui.draft.longThrow = d.v === 'yes'; render(); break;
+      case 'foot': syncDraft(); ui.draft.foot = d.v; render(); break;
+      case 'type': syncDraft(); ui.draft.reserve = d.v === 'reserve'; render(); break;
+      case 'cancelm': ui.editId = null; ui.confirmRemove = false; ui.draft = { name: '', num: '', positions: [], foot: 'R', longThrow: false, reserve: false }; render(); break;
       case 'delm':
         if (!ui.confirmRemove) { syncDraft(); ui.confirmRemove = true; render(); break; }
         S.members = S.members.filter(function (x) { return x.id !== ui.editId; });
         S.lineup.slots = S.lineup.slots.map(function (id) { return id === ui.editId ? null : id; });
         if (S.defaultLineup) S.defaultLineup.slots = S.defaultLineup.slots.map(function (id) { return id === ui.editId ? null : id; });
         cleanSubs();
-        ui.editId = null; ui.confirmRemove = false; ui.draft = { name: '', num: '', positions: [] };
+        ui.editId = null; ui.confirmRemove = false; ui.draft = { name: '', num: '', positions: [], foot: 'R', longThrow: false, reserve: false };
         save(); render(); break;
 
       // tactics
@@ -609,13 +642,13 @@
     if (!ui.draft.positions.length) { toast('Pick at least one position'); return; }
     if (ui.editId) {
       var m = member(ui.editId);
-      if (m) { m.name = name; m.num = num; m.positions = ui.draft.positions.slice(); m.longThrow = !!ui.draft.longThrow; delete m.pos; }
+      if (m) { m.name = name; m.num = num; m.positions = ui.draft.positions.slice(); m.longThrow = !!ui.draft.longThrow; m.foot = ui.draft.foot || 'R'; m.reserve = !!ui.draft.reserve; delete m.pos; }
       toast('Player updated');
     } else {
-      S.members.push({ id: uid(), name: name, num: num, positions: ui.draft.positions.slice(), longThrow: !!ui.draft.longThrow, in: true });
+      S.members.push({ id: uid(), name: name, num: num, positions: ui.draft.positions.slice(), longThrow: !!ui.draft.longThrow, foot: ui.draft.foot || 'R', reserve: !!ui.draft.reserve, in: true });
       toast(name + ' added');
     }
-    ui.editId = null; ui.confirmRemove = false; ui.draft = { name: '', num: '', positions: [] };
+    ui.editId = null; ui.confirmRemove = false; ui.draft = { name: '', num: '', positions: [], foot: 'R', longThrow: false, reserve: false };
     save(); render();
   });
 
