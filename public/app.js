@@ -32,9 +32,9 @@
     return {
       longthrow: {
         title: 'Tall guys in the box', note: 'Side throw-in. Andrew, Cristian, Will and Joey attack the box.',
-        names: { 1: 'Andrew', 3: 'Cristian', 4: 'Will', 6: 'Joey' },
+        names: { 1: 'Andrew', 3: 'Cristian', 4: 'Will', 5: '@thrower', 6: 'Joey' },
         steps: [
-          st('Right wing takes the long throw. Andrew, Cristian, Will and Joey set up in the box.', [[6, 34], [92, 44], [52, 40], [95, 24], [88, 33], [82, 61], [82, 28]], [83, 64]),
+          st('Our long thrower takes it from the right sideline. Andrew, Cristian, Will and Joey set up in the box.', [[6, 34], [92, 44], [52, 40], [95, 24], [88, 33], [82, 61], [82, 28]], [83, 64]),
           st('Throw to the near post. Andrew attacks it and flicks it on.', [[6, 34], [97, 44], [52, 40], [97, 26], [93, 34], [82, 60], [86, 30]], [97, 44]),
           st('Cristian and Will crash the far post for the flick.', [[6, 34], [97, 42], [52, 40], [100, 28], [98, 33], [84, 58], [88, 30]], [100, 29]),
           st('Joey sits at the edge for the second ball. Back stays at halfway.', [[6, 34], [97, 42], [50, 40], [100, 28], [98, 33], [84, 56], [86, 32]], [86, 32])
@@ -76,7 +76,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 3,
+      v: 1, seedV: 4,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -102,6 +102,7 @@
     var out = Object.assign(base, d);
     out.plays = Object.assign(seedPlays(), d.plays || {});
     if ((d.seedV || 1) < 3) { var sp = seedPlays(); ['longthrow', 'buildup', 'buildupR', 'longkick'].forEach(function (k) { out.plays[k] = sp[k]; }); out.seedV = 3; }
+    if ((out.seedV || 1) < 4) { out.plays.longthrow = seedPlays().longthrow; out.seedV = 4; }
     if (!out.lineup || !Array.isArray(out.lineup.slots)) out.lineup = base.lineup;
     if (!Array.isArray(out.lineup.backups) || out.lineup.backups.length !== 7) out.lineup.backups = [null, null, null, null, null, null, null];
     delete out.lineup.subs;
@@ -167,6 +168,7 @@
     var on = S.lineup.slots;
     return sortedMembers().filter(function (m) { return m.in && on.indexOf(m.id) === -1; });
   }
+  function throwers() { return sortedMembers().filter(function (m) { return m.longThrow && m.in; }); }
   function posText(m) { return (m.positions || []).join(' / '); }
   function nm(id) { var m = member(id); return m ? m.name : '?'; }
   function numOf(id) { var m = member(id); return m && m.num !== '' ? m.num : ''; }
@@ -288,7 +290,7 @@
     var inCount = list.filter(function (m) { return m.in; }).length;
     var rows = list.map(function (m) {
       return '<div class="mrow' + (ui.editId === m.id ? ' editing' : '') + '" data-act="editm" data-id="' + m.id + '" role="button" tabindex="0">' +
-        '<span class="n">' + esc(m.num) + '</span><span style="font-weight:600">' + esc(m.name) + '</span><span style="color:var(--soft)">' + esc(posText(m)) + '</span>' +
+        '<span class="n">' + esc(m.num) + '</span><span style="font-weight:600">' + esc(m.name) + (m.longThrow ? ' <span class="lt">LONG THROW</span>' : '') + '</span><span style="color:var(--soft)">' + esc(posText(m)) + '</span>' +
         '<span class="inout"><button data-act="setin" data-id="' + m.id + '" class="' + (m.in ? 'in' : '') + '">In</button><button data-act="setout" data-id="' + m.id + '" class="' + (m.in ? '' : 'out') + '">Out</button></span></div>';
     }).join('');
     var d = ui.draft, editing = !!ui.editId;
@@ -306,6 +308,7 @@
           '<div class="form"><span class="label" style="letter-spacing:0;text-transform:none;font-size:13px">Positions (pick all that fit)</span><div class="pos4">' +
             POS.map(function (p) { return '<button type="button" data-act="pos" data-p="' + p + '" class="' + (d.positions.indexOf(p) !== -1 ? 'on' : '') + '" aria-pressed="' + (d.positions.indexOf(p) !== -1) + '">' + p + '</button>'; }).join('') +
           '</div></div>' +
+          '<button type="button" class="btn' + (d.longThrow ? ' solid' : '') + '" data-act="lt" aria-pressed="' + !!d.longThrow + '">' + (d.longThrow ? 'Has a long throw: yes' : 'Has a long throw?') + '</button>' +
           '<button type="submit" class="btn primary">' + (editing ? 'Save changes' : 'Add to squad') + '</button>' +
           (editing ? '<div class="row"><button type="button" class="btn small" data-act="cancelm">Cancel</button><button type="button" class="btn small danger" data-act="delm">' + (ui.confirmRemove ? 'Tap again to remove' : 'Remove player') + '</button></div>' : '') +
         '</form>' +
@@ -321,6 +324,7 @@
     return [0, 1, 2, 3, 4, 5, 6].map(function (i) {
       var m = src.slots && src.slots[i] ? member(src.slots[i]) : null;
       var fixed = play().names && play().names[i];
+      if (fixed === '@thrower') { var th = throwers()[0]; fixed = th ? th.name : 'Thrower'; }
       if (fixed) {
         var fm = S.members.filter(function (x) { return x.name.toLowerCase() === fixed.toLowerCase(); })[0];
         return { num: fm ? (fm.num || '') : '', name: fixed };
@@ -356,7 +360,8 @@
           '<div>' +
             (ui.edit ? '<input type="text" data-act="title" value="' + esc(p.title) + '" style="width:100%;font-size:18px;font-weight:700" aria-label="Play title">'
               : '<h1 style="font-size:22px">' + esc(p.title) + (p.draft ? '<span class="draft">DRAFT</span>' : '') + '</h1>') +
-            '<div class="hint" style="margin-top:4px">' + esc(p.note || '') + '</div></div>' +
+            '<div class="hint" style="margin-top:4px">' + esc(p.note || '') + '</div>' +
+            (ui.ptype === 'longthrow' ? '<div class="throwers">Long throw: ' + (throwers().length ? throwers().map(function (m) { return '<b>' + esc(m.name) + '</b>'; }).join(', ') : 'nobody marked yet. Set it in Members.') + '</div>' : '') + '</div>' +
           '<ol class="steps">' + steps + '</ol>' +
           (ui.edit ? '<div class="hint">Drag players and the ball to set this step. Tap a number to pick a step.</div>' +
             '<div class="row"><button class="btn small" data-act="addstep">Add step</button><button class="btn small danger" data-act="delstep"' + (p.steps.length < 2 ? ' disabled' : '') + '>Delete</button><button class="btn small" data-act="resetplay">Reset</button></div>'
@@ -545,7 +550,7 @@
       case 'editm': {
         var mm = member(d.id); if (!mm) break;
         ui.editId = mm.id; ui.confirmRemove = false;
-        ui.draft = { name: mm.name, num: mm.num, positions: (mm.positions || ['MID']).slice() };
+        ui.draft = { name: mm.name, num: mm.num, positions: (mm.positions || ['MID']).slice(), longThrow: !!mm.longThrow };
         render(); break;
       }
       case 'pos': {
@@ -555,6 +560,7 @@
         ui.draft.positions = POS.filter(function (x) { return ps.indexOf(x) !== -1; });
         render(); break;
       }
+      case 'lt': syncDraft(); ui.draft.longThrow = !ui.draft.longThrow; render(); break;
       case 'cancelm': ui.editId = null; ui.confirmRemove = false; ui.draft = { name: '', num: '', positions: [] }; render(); break;
       case 'delm':
         if (!ui.confirmRemove) { syncDraft(); ui.confirmRemove = true; render(); break; }
@@ -604,10 +610,10 @@
     if (!ui.draft.positions.length) { toast('Pick at least one position'); return; }
     if (ui.editId) {
       var m = member(ui.editId);
-      if (m) { m.name = name; m.num = num; m.positions = ui.draft.positions.slice(); delete m.pos; }
+      if (m) { m.name = name; m.num = num; m.positions = ui.draft.positions.slice(); m.longThrow = !!ui.draft.longThrow; delete m.pos; }
       toast('Player updated');
     } else {
-      S.members.push({ id: uid(), name: name, num: num, positions: ui.draft.positions.slice(), in: true });
+      S.members.push({ id: uid(), name: name, num: num, positions: ui.draft.positions.slice(), longThrow: !!ui.draft.longThrow, in: true });
       toast(name + ' added');
     }
     ui.editId = null; ui.confirmRemove = false; ui.draft = { name: '', num: '', positions: [] };

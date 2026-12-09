@@ -139,3 +139,7 @@ select, input[type=text], input[type=number] { height: 46px; border-radius: 10px
   .table-head, .mrow { grid-template-columns: 40px 1fr 80px 112px; }
   .bench { grid-template-columns: 1fr; }
 }
+
+.lt { display: inline-block; margin-left: 8px; background: #2C3D34; color: var(--lime); font-size: 10px; font-weight: 700; letter-spacing: 0.5px; padding: 3px 6px; border-radius: 5px; vertical-align: middle; }
+.throwers { margin-top: 8px; font-size: 14px; color: var(--soft); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.throwers b { color: var(--lime); }
