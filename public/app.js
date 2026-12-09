@@ -34,12 +34,12 @@
     ];
     return {
       longthrow: {
-        title: 'The Rory Delap', note: 'Side throw-in. Andrew holds in the box, winger at the back post, Cristian and Will run in.',
-        names: { 2: 'Andrew', 4: 'Cristian', 5: '@thrower', 6: 'Will' },
+        title: 'The Rory Delap', note: 'Side throw-in aimed at the center of the box. Andrew holds in the box, Cristian and Will crash it, winger cleans up at the back post.',
+        names: { 1: 'Will', 4: 'Andrew', 5: '@thrower', 6: 'Cristian' },
         steps: [
-          st('Thrower on the right sideline. Andrew holds in the box, winger waits at the back post, Cristian and Will start outside the box. One back stays at halfway.', [[6, 34], [50, 34], [95, 42], [92, 18], [80, 30], [84, 61], [78, 40]], [85, 64]),
-          st('Long throw into Andrew. Cristian and Will run in, winger comes in at the back post.', [[6, 34], [50, 34], [95, 42], [96, 23], [88, 30], [84, 60], [87, 41]], [95, 42]),
-          st('Andrew flicks or wins it. Winger attacks the back post, Cristian and Will crash the middle.', [[6, 34], [50, 35], [96, 41], [99, 28], [95, 33], [84, 58], [94, 38]], [99, 29])
+          st('Thrower on the right sideline. Andrew holds in the box, Cristian and Will start outside it, winger stays wide past the back post. One back holds at halfway.', [[6, 34], [78, 40], [50, 34], [90, 9], [95, 41], [84, 61], [80, 28]], [85, 64]),
+          st('Throw aimed at the center of the box. Cristian and Will crash it, Andrew screens near post.', [[6, 34], [89, 41], [50, 34], [94, 15], [98, 46], [84, 60], [95, 27]], [92, 35]),
+          st('Winger comes in from wide and cleans up at the back post.', [[6, 34], [90, 41], [50, 35], [100, 21], [98, 47], [84, 58], [94, 31]], [101, 21])
         ]
       },
       buildup: {
@@ -78,7 +78,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 6,
+      v: 1, seedV: 9,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -106,6 +106,9 @@
     if ((d.seedV || 1) < 3) { var sp = seedPlays(); ['longthrow', 'buildup', 'buildupR', 'longkick'].forEach(function (k) { out.plays[k] = sp[k]; }); out.seedV = 3; }
     if ((out.seedV || 1) < 5) { out.plays.longthrow = seedPlays().longthrow; out.seedV = 5; }
     if ((out.seedV || 1) < 6) { out.plays.buildup = seedPlays().buildup; out.plays.buildupR = seedPlays().buildupR; out.seedV = 6; }
+    if ((out.seedV || 1) < 7) { out.plays.longthrow = seedPlays().longthrow; out.seedV = 7; }
+    if ((out.seedV || 1) < 8) { out.plays.longthrow = seedPlays().longthrow; out.seedV = 8; }
+    if ((out.seedV || 1) < 9) { out.plays.longthrow = seedPlays().longthrow; out.seedV = 9; }
     if (!out.lineup || !Array.isArray(out.lineup.slots)) out.lineup = base.lineup;
     if (!Array.isArray(out.lineup.backups) || out.lineup.backups.length !== 7) out.lineup.backups = [null, null, null, null, null, null, null];
     delete out.lineup.subs;
