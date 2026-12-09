@@ -1,0 +1,577 @@
+// footy: 7v7 lineup, members and tactics. Vanilla JS, shared state via /api/state.
+(function () {
+  'use strict';
+
+  // ---------- constants ----------
+  var POS = ['GK', 'DEF', 'MID', 'FWD'];
+  var FORMS = {
+    '231': { label: '2-3-1', roles: ['GK', 'DEF', 'DEF', 'MID', 'MID', 'MID', 'FWD'], xy: [[50, 88], [30, 68], [70, 68], [17, 44], [50, 47], [83, 44], [50, 17]] },
+    '321': { label: '3-2-1', roles: ['GK', 'DEF', 'DEF', 'DEF', 'MID', 'MID', 'FWD'], xy: [[50, 88], [18, 67], [50, 70], [82, 67], [32, 44], [68, 44], [50, 17]] }
+  };
+  var PLAY_TYPES = [['longthrow', 'Long Throw'], ['buildup', 'Build Up'], ['defense', 'Defense'], ['longkick', 'Long Kick']];
+  var MOVE_MS = 1400;
+  var HOLD_MS = 700;
+
+  function st(text, pos, ball) { return { text: text, pos: pos, ball: ball }; }
+  // Player order on the tactics board matches lineup slot order: GK, back line, midfield, forward.
+  function seedPlays() {
+    return {
+      longthrow: {
+        title: 'Near post flick-on', note: 'Side throw-in, long throw into the box.',
+        steps: [
+          st('Gabe takes the long throw from the right sideline.', [[6, 34], [52, 24], [52, 44], [86, 25], [84, 35], [82, 61], [88, 46]], [83, 64]),
+          st('Finn attacks the near post and flicks it on.', [[6, 34], [52, 24], [52, 44], [91, 24], [89, 32], [82, 60], [97, 42]], [97, 42]),
+          st('Dev and Eli crash the far post for the second ball.', [[6, 34], [52, 24], [52, 44], [99, 27], [96, 33], [84, 58], [97, 40]], [99, 28]),
+          st('Ben and Chris hold at halfway to stop the counter.', [[6, 34], [50, 24], [50, 44], [99, 28], [96, 33], [84, 56], [97, 40]], [103, 31])
+        ]
+      },
+      buildup: {
+        title: 'Play out the left, switch', note: 'Short from the GK, switch to the right.',
+        steps: [
+          st('GK rolls it to Ben on the left.', [[4, 34], [20, 15], [20, 53], [40, 10], [36, 34], [40, 58], [70, 34]], [5, 34]),
+          st('Ben plays into Eli, who checks short.', [[4, 34], [22, 15], [20, 53], [42, 10], [30, 30], [42, 58], [70, 34]], [22, 16]),
+          st('Eli switches play out to Gabe on the right.', [[4, 34], [24, 18], [22, 50], [46, 12], [31, 31], [48, 60], [72, 32]], [31, 31]),
+          st('Gabe drives forward, Finn and Dev attack the box.', [[6, 34], [30, 20], [28, 48], [70, 16], [44, 34], [64, 58], [84, 38]], [63, 58])
+        ]
+      },
+      defense: {
+        title: 'Track and hold', note: 'One shape. Follow your man, no press until they cross halfway.',
+        steps: [
+          st('Drop into shape. Everyone tracks their own man.', [[4, 34], [18, 22], [18, 46], [36, 14], [34, 34], [36, 54], [50, 34]], [76, 34]),
+          st('Stay goal side and follow behind your man. No press yet.', [[4, 33], [18, 20], [19, 44], [38, 16], [35, 30], [37, 50], [51, 30]], [62, 20]),
+          st('Ball crosses halfway: nearest player presses, the rest tighten up.', [[4, 32], [22, 20], [21, 42], [47, 20], [40, 28], [40, 46], [52, 26]], [49, 21])
+        ]
+      },
+      longkick: {
+        title: 'GK long kick', note: 'Draft: full tactics coming.', draft: true,
+        steps: [
+          st('GK kicks long toward Finn.', [[4, 34], [26, 22], [26, 46], [50, 14], [48, 34], [50, 54], [60, 34]], [5, 34]),
+          st('Finn wins the header or holds it up.', [[6, 34], [30, 22], [30, 46], [60, 18], [58, 36], [60, 52], [66, 32]], [66, 32]),
+          st('Eli and Dev pick up the second ball.', [[8, 34], [34, 22], [34, 46], [64, 22], [60, 36], [62, 50], [68, 30]], [60, 36])
+        ]
+      }
+    };
+  }
+
+  function freshState() {
+    return {
+      v: 1,
+      members: [],
+      lineup: { formation: '231', slots: [null, null, null, null, null, null, null], subs: [] },
+      defaultLineup: null,
+      match: { halves: 2, mins: 25 },
+      plays: seedPlays()
+    };
+  }
+
+  // ---------- state + sync ----------
+  var S = freshState();
+  var ui = {
+    tab: 'lineup', sel: null, editId: null, draft: { name: '', num: '', pos: 'MID' }, confirmRemove: false,
+    subOn: '', subOff: '',
+    ptype: 'longthrow', edit: false, full: false,
+    anim: { from: 0, prog: 0, playing: false, phase: 'move', t0: 0 }
+  };
+  var saveTimer = null;
+  var LS_KEY = 'footy-state';
+
+  function normalize(d) {
+    var base = freshState();
+    if (!d || typeof d !== 'object') return base;
+    var out = Object.assign(base, d);
+    out.plays = Object.assign(seedPlays(), d.plays || {});
+    if (!out.lineup || !Array.isArray(out.lineup.slots)) out.lineup = base.lineup;
+    if (!Array.isArray(out.lineup.subs)) out.lineup.subs = [];
+    return out;
+  }
+
+  function load() {
+    fetch('/api/state', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('load'); return r.json(); })
+      .then(function (d) {
+        if (d) { S = normalize(d); }
+        else {
+          var local = null;
+          try { local = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (e) { local = null; }
+          S = normalize(local);
+          save();
+        }
+        render();
+      })
+      .catch(function () {
+        try { S = normalize(JSON.parse(localStorage.getItem(LS_KEY) || 'null')); } catch (e) { S = freshState(); }
+        toast('Offline: changes saved on this device only');
+        render();
+      });
+  }
+
+  function save() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable */ }
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      fetch('/api/state', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(S) })
+        .then(function (r) { if (!r.ok) throw new Error('save'); })
+        .catch(function () { toast('Could not sync. Saved on this device.'); });
+    }, 500);
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && !ui.anim.playing && !ui.edit) {
+      fetch('/api/state', { cache: 'no-store' }).then(function (r) { return r.json(); })
+        .then(function (d) { if (d) { S = normalize(d); render(); } }).catch(function () {});
+    }
+  });
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = document.getElementById('toast');
+    el.textContent = msg; el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.hidden = true; }, 2200);
+  }
+
+  // ---------- helpers ----------
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function uid() { return Math.random().toString(36).slice(2, 10); }
+  function member(id) { for (var i = 0; i < S.members.length; i++) if (S.members[i].id === id) return S.members[i]; return null; }
+  function sortedMembers() { return S.members.slice().sort(function (a, b) { return (Number(a.num) || 999) - (Number(b.num) || 999) || a.name.localeCompare(b.name); }); }
+  function starters() { return S.lineup.slots.filter(function (id) { return id && member(id) && member(id).in; }); }
+  function benchPlayers() {
+    var on = S.lineup.slots;
+    return sortedMembers().filter(function (m) { return m.in && on.indexOf(m.id) === -1; });
+  }
+  function nm(id) { var m = member(id); return m ? m.name : '?'; }
+  function numOf(id) { var m = member(id); return m && m.num !== '' ? m.num : ''; }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  // ---------- render root ----------
+  function render() {
+    stopLoop();
+    document.body.classList.toggle('full', ui.full);
+    Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.tab === ui.tab); });
+    document.getElementById('meta').textContent = '7v7  |  ' + S.match.halves + ' x ' + S.match.mins + ' min';
+    var app = document.getElementById('app');
+    if (ui.tab === 'lineup') app.innerHTML = lineupView();
+    else if (ui.tab === 'members') app.innerHTML = membersView();
+    else { app.innerHTML = tacticsView(); paintBoard(); }
+  }
+
+  // ---------- lineup ----------
+  function lineupView() {
+    var f = FORMS[S.lineup.formation];
+    var slots = S.lineup.slots.map(function (id, i) {
+      var m = id ? member(id) : null;
+      var sel = ui.sel && ui.sel.kind === 'slot' && ui.sel.i === i;
+      var xy = f.xy[i];
+      return '<button class="slot' + (sel ? ' sel' : '') + '" data-act="slot" data-i="' + i + '" style="left:' + xy[0] + '%;top:' + xy[1] + '%" aria-label="' + esc(f.roles[i] + (m ? ' ' + m.name : ' empty')) + '">' +
+        (m ? '<span class="token">' + esc(m.num || '?') + '</span><span class="tag">' + esc(m.name) + '</span>'
+           : '<span class="token empty">+</span><span class="tag">Pick</span>') +
+        '<span class="role">' + f.roles[i] + '</span></button>';
+    }).join('');
+
+    var bench = benchPlayers();
+    var benchHtml = bench.length ? '<div class="bench">' + bench.map(function (m) {
+      var sel = ui.sel && ui.sel.kind === 'bench' && ui.sel.id === m.id;
+      return '<button class="bench-card' + (sel ? ' sel' : '') + '" data-act="bench" data-id="' + m.id + '"><span class="num">' + esc(m.num || '?') + '</span><span class="who"><b>' + esc(m.name) + '</b><span>' + esc(m.pos) + '</span></span></button>';
+    }).join('') + '</div>' : '<div class="empty-note">' + (S.members.length ? 'Everyone available is on the pitch.' : 'No players yet. Add your squad in Members.') + '</div>';
+
+    var hint = ui.sel ? (ui.sel.kind === 'slot' ? 'Now tap a bench player, or another position to swap.' : 'Now tap a position to put them in.') : 'Tap a position, then a bench player to swap.';
+
+    var st = starters();
+    var subsHtml = S.lineup.subs.map(function (s, i) {
+      return '<div class="sub"><span class="pill">HALF</span><span><strong>' + esc(numOf(s.on) ? '#' + numOf(s.on) + ' ' : '') + esc(nm(s.on)) + '</strong> on for <strong>' + esc(numOf(s.off) ? '#' + numOf(s.off) + ' ' : '') + esc(nm(s.off)) + '</strong></span><button class="x" data-act="delsub" data-i="' + i + '" aria-label="Remove sub">&times;</button></div>';
+    }).join('');
+    var subbedOff = S.lineup.subs.map(function (s) { return s.off; });
+    var subbedOn = S.lineup.subs.map(function (s) { return s.on; });
+    var onOpts = bench.filter(function (m) { return subbedOn.indexOf(m.id) === -1; });
+    var offOpts = st.filter(function (id) { return subbedOff.indexOf(id) === -1; });
+    var addSub = (onOpts.length && offOpts.length) ?
+      '<div class="row" style="margin-top:12px"><select data-act="subOn" aria-label="Player coming on"><option value="">On</option>' +
+      onOpts.map(function (m) { return '<option value="' + m.id + '"' + (ui.subOn === m.id ? ' selected' : '') + '>' + esc((m.num ? '#' + m.num + ' ' : '') + m.name) + '</option>'; }).join('') +
+      '</select><span class="hint">for</span><select data-act="subOff" aria-label="Player coming off"><option value="">Off</option>' +
+      offOpts.map(function (id) { return '<option value="' + id + '"' + (ui.subOff === id ? ' selected' : '') + '>' + esc((numOf(id) ? '#' + numOf(id) + ' ' : '') + nm(id)) + '</option>'; }).join('') +
+      '</select><button class="btn small primary" data-act="addsub">Add sub</button></div>' : '';
+
+    // minutes per available player
+    var half = Number(S.match.mins) || 25, total = half * (Number(S.match.halves) || 2);
+    var mins = sortedMembers().filter(function (m) { return m.in; }).map(function (m) {
+      var h1 = st.indexOf(m.id) !== -1 ? 1 : 0;
+      var h2 = (h1 && subbedOff.indexOf(m.id) === -1) || subbedOn.indexOf(m.id) !== -1 ? 1 : 0;
+      var mm = (h1 + h2) * half;
+      return '<div><span>' + esc(m.name) + '</span><span class="' + (mm < total / 2 ? 'low' : '') + '">' + mm + ' min</span></div>';
+    }).join('');
+
+    return '<div class="cols">' +
+      '<section class="pitch" aria-label="Pitch">' +
+        '<div class="ln" style="inset:2%"></div><div class="ln" style="left:2%;right:2%;top:50%;border-width:2px 0 0"></div>' +
+        '<div class="ln" style="left:50%;top:50%;width:23%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%"></div>' +
+        '<div class="ln" style="left:27%;right:27%;bottom:2%;height:12.6%;border-bottom:none"></div>' +
+        '<div class="ln" style="left:27%;right:27%;top:2%;height:12.6%;border-top:none"></div>' +
+        slots + '</section>' +
+      '<section class="side">' +
+        '<div class="row spread"><div><div class="label">Formation</div><div class="seg" style="margin-top:8px">' +
+          Object.keys(FORMS).map(function (k) { return '<button data-act="form" data-f="' + k + '" class="' + (S.lineup.formation === k ? 'on' : '') + '">' + FORMS[k].label + '</button>'; }).join('') +
+        '</div></div><div class="row">' +
+          '<button class="btn" data-act="clear">Clear</button>' +
+          '<button class="btn" data-act="loaddef"' + (S.defaultLineup ? '' : ' disabled') + '>Load Default</button>' +
+          '<button class="btn primary" data-act="savedef">Save as Default</button>' +
+        '</div></div>' +
+        '<div class="panel"><div class="panel-head"><h2>Bench (' + bench.length + ')</h2><span class="hint">' + hint + '</span></div>' + benchHtml +
+          (ui.sel && ui.sel.kind === 'slot' && S.lineup.slots[ui.sel.i] ? '<div style="margin-top:12px"><button class="btn small" data-act="toBench">Move to bench</button></div>' : '') + '</div>' +
+        '<div class="panel"><div class="panel-head"><h2>Sub plan</h2><span class="hint">Swaps at half time</span></div>' +
+          '<div class="subs">' + (subsHtml || '<div class="empty-note">No subs planned yet.</div>') + '</div>' + addSub + '</div>' +
+        '<div class="panel"><div class="panel-head"><h2>Minutes</h2><span class="hint">' + S.match.halves + ' x ' + half + ' min</span></div>' +
+          (mins ? '<div class="mins">' + mins + '</div>' : '<div class="empty-note">Add players to see minutes.</div>') +
+          '</div>' +
+      '</section></div>';
+  }
+
+  function assign(i, id) {
+    var slots = S.lineup.slots;
+    var prev = slots.indexOf(id);
+    if (prev !== -1) slots[prev] = slots[i];
+    slots[i] = id;
+    cleanSubs();
+  }
+  function cleanSubs() {
+    var on = S.lineup.slots;
+    S.lineup.subs = S.lineup.subs.filter(function (s) {
+      var a = member(s.on), b = member(s.off);
+      return a && b && a.in && b.in && on.indexOf(s.off) !== -1 && on.indexOf(s.on) === -1;
+    });
+  }
+
+  // ---------- members ----------
+  function membersView() {
+    var list = sortedMembers();
+    var inCount = list.filter(function (m) { return m.in; }).length;
+    var rows = list.map(function (m) {
+      return '<div class="mrow' + (ui.editId === m.id ? ' editing' : '') + '" data-act="editm" data-id="' + m.id + '" role="button" tabindex="0">' +
+        '<span class="n">' + esc(m.num) + '</span><span style="font-weight:600">' + esc(m.name) + '</span><span style="color:var(--soft)">' + esc(m.pos) + '</span>' +
+        '<span class="inout"><button data-act="setin" data-id="' + m.id + '" class="' + (m.in ? 'in' : '') + '">In</button><button data-act="setout" data-id="' + m.id + '" class="' + (m.in ? '' : 'out') + '">Out</button></span></div>';
+    }).join('');
+    var d = ui.draft, editing = !!ui.editId;
+    return '<div class="cols">' +
+      '<section class="panel" style="flex:1;min-width:0">' +
+        '<div class="panel-head"><h1 style="font-size:24px">Squad (' + list.length + ')</h1><span class="hint"><strong style="color:var(--lime)">' + inCount + ' in</strong> this week, ' + (list.length - inCount) + ' out</span></div>' +
+        (list.length ? '<div class="table-head label"><span>No.</span><span>Name</span><span>Pos</span><span>This week</span></div>' + rows
+          : '<div class="empty-note">No players yet. Add your squad to build a lineup.</div>') +
+      '</section>' +
+      '<section class="side" style="flex:none;width:360px;max-width:100%">' +
+        '<form class="panel form" data-act="savem" autocomplete="off">' +
+          '<h2 style="font-size:20px">' + (editing ? 'Edit player' : 'Add player') + '</h2>' +
+          '<label>Name<input type="text" name="name" placeholder="Player name" value="' + esc(d.name) + '" required></label>' +
+          '<label>Number<input type="number" name="num" inputmode="numeric" min="0" max="99" placeholder="e.g. 10" value="' + esc(d.num) + '"></label>' +
+          '<div class="form"><span class="label" style="letter-spacing:0;text-transform:none;font-size:13px">Preferred position</span><div class="pos4">' +
+            POS.map(function (p) { return '<button type="button" data-act="pos" data-p="' + p + '" class="' + (d.pos === p ? 'on' : '') + '">' + p + '</button>'; }).join('') +
+          '</div></div>' +
+          '<button type="submit" class="btn primary">' + (editing ? 'Save changes' : 'Add to squad') + '</button>' +
+          (editing ? '<div class="row"><button type="button" class="btn small" data-act="cancelm">Cancel</button><button type="button" class="btn small danger" data-act="delm">' + (ui.confirmRemove ? 'Tap again to remove' : 'Remove player') + '</button></div>' : '') +
+        '</form>' +
+        '<div class="panel" style="font-size:14px;color:var(--soft);line-height:1.5">Players marked <strong style="color:var(--text)">Out</strong> drop off the Lineup tab for this week. Tap a row to edit or remove.</div>' +
+      '</section></div>';
+  }
+
+  // ---------- tactics ----------
+  function play() { return S.plays[ui.ptype]; }
+  function boardNames() {
+    var src = S.defaultLineup || S.lineup;
+    var roles = FORMS[src.formation || '231'].roles;
+    return [0, 1, 2, 3, 4, 5, 6].map(function (i) {
+      var m = src.slots && src.slots[i] ? member(src.slots[i]) : null;
+      return { num: m ? (m.num || '') : String(i + 1), name: m ? m.name : roles[i] };
+    });
+  }
+
+  function tacticsView() {
+    var p = play(), a = ui.anim;
+    var steps = p.steps.map(function (s, i) {
+      var on = i === a.from;
+      if (ui.edit) {
+        return '<li class="step' + (on ? ' on' : '') + '"><button class="dot" data-act="gostep" data-i="' + i + '" style="border:none" aria-label="Go to step ' + (i + 1) + '">' + (i + 1) + '</button><input type="text" data-act="steptext" data-i="' + i + '" value="' + esc(s.text) + '" aria-label="Step ' + (i + 1) + ' text"></li>';
+      }
+      return '<li><button class="step' + (on ? ' on' : '') + '" data-act="gostep" data-i="' + i + '"><span class="dot">' + (i + 1) + '</span><span>' + esc(s.text) + '</span></button></li>';
+    }).join('');
+    var tabs = PLAY_TYPES.map(function (t) { return '<button data-act="ptype" data-t="' + t[0] + '" class="' + (ui.ptype === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('');
+    var last = a.from >= p.steps.length - 1 && !a.playing;
+    return '<div class="row spread" style="margin-bottom:18px">' +
+        '<div class="seg" style="flex-wrap:wrap">' + tabs + '</div>' +
+        '<div class="row">' +
+          '<button class="btn" data-act="edit">' + (ui.edit ? 'Done editing' : 'Edit') + '</button>' +
+          '<button class="btn primary" data-act="full">' + (ui.full ? 'Exit full screen' : 'Show full screen') + '</button>' +
+        '</div></div>' +
+      '<div class="cols">' +
+        '<div style="display:flex;flex-direction:column;gap:12px;flex:none;max-width:100%">' +
+          '<svg class="tpitch" id="board" viewBox="0 0 105 68" role="img" aria-label="' + esc(p.title) + ' play"></svg>' +
+          '<div class="row">' +
+            '<button class="btn solid" data-act="playpause">' + (a.playing ? 'Pause' : (last ? 'Replay' : 'Play')) + '</button>' +
+            '<button class="btn" data-act="restart">Restart</button>' +
+            '<span class="hint">Step ' + (a.from + 1) + ' of ' + p.steps.length + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<section class="side">' +
+          '<div><div class="label">' + esc(PLAY_TYPES.filter(function (t) { return t[0] === ui.ptype; })[0][1]) + '</div>' +
+            (ui.edit ? '<input type="text" data-act="title" value="' + esc(p.title) + '" style="margin-top:6px;width:100%;font-size:20px;font-weight:700" aria-label="Play title">'
+              : '<h1 style="margin-top:6px;font-size:26px">' + esc(p.title) + (p.draft ? '<span class="draft">DRAFT</span>' : '') + '</h1>') +
+            '<div class="hint" style="margin-top:6px">' + esc(p.note || '') + '</div></div>' +
+          '<ol class="steps">' + steps + '</ol>' +
+          (ui.edit ? '<div class="hint">Drag players and the ball to set this step. Tap a number to pick a step.</div>' +
+            '<div class="row"><button class="btn small" data-act="addstep">Add step</button><button class="btn small danger" data-act="delstep"' + (p.steps.length < 2 ? ' disabled' : '') + '>Delete step</button><button class="btn small" data-act="resetplay">Reset play</button></div>'
+            : '<div class="row hint"><span><span style="color:var(--lime);font-weight:700">solid</span> = ball</span><span><span style="color:var(--text);font-weight:700">dashed</span> = run</span></div>') +
+        '</section></div>';
+  }
+
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function paintBoard() {
+    var svg = document.getElementById('board');
+    if (!svg) return;
+    var p = play();
+    var html = '<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#B8F25C"></path></marker>' +
+      '<marker id="aw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#FFFFFF"></path></marker></defs>';
+    for (var k = 0; k < 10; k++) html += '<rect x="' + (k * 10.5) + '" y="0" width="10.5" height="68" fill="' + (k % 2 ? '#237545' : '#1F6B3F') + '"></rect>';
+    var L = 'fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="0.35"';
+    html += '<rect x="1.5" y="1.5" width="102" height="65" ' + L + '></rect>' +
+      '<line x1="52.5" y1="1.5" x2="52.5" y2="66.5" ' + (ui.ptype === 'defense' ? 'stroke="#B8F25C" stroke-width="0.6" stroke-dasharray="1.6 1.2"' : L) + '></line>' +
+      '<circle cx="52.5" cy="34" r="8" ' + L + '></circle>' +
+      '<rect x="1.5" y="16" width="14" height="36" ' + L + '></rect><rect x="89.5" y="16" width="14" height="36" ' + L + '></rect>' +
+      '<rect x="0" y="30" width="1.5" height="8" fill="rgba(255,255,255,0.85)"></rect><rect x="103.5" y="30" width="1.5" height="8" fill="rgba(255,255,255,0.85)"></rect>' +
+      '<text x="100" y="5.5" text-anchor="end" font-size="2.4" font-weight="700" fill="#E5F5D0" font-family="Inter, sans-serif">ATTACKING &#8594;</text>' +
+      (ui.ptype === 'defense' ? '<text x="54" y="65" font-size="2.2" font-weight="700" fill="#B8F25C" font-family="Inter, sans-serif">PRESS LINE</text>' : '') +
+      '<g id="trails"></g>';
+    var names = boardNames();
+    for (var i = 0; i < 7; i++) {
+      html += '<g class="pl" data-p="' + i + '" style="cursor:' + (ui.edit ? 'grab' : 'default') + '">' +
+        '<circle r="2.9" fill="#F4F7F5" stroke="rgba(0,0,0,0.25)" stroke-width="0.3"></circle>' +
+        '<text y="1" text-anchor="middle" font-size="2.6" font-weight="700" fill="#0E1512" font-family="Space Grotesk, sans-serif">' + esc(names[i].num) + '</text>' +
+        '<text y="5.6" text-anchor="middle" font-size="2" font-weight="600" fill="#EEF3EF" stroke="#0E1512" stroke-width="0.6" paint-order="stroke" font-family="Inter, sans-serif">' + esc(names[i].name) + '</text></g>';
+    }
+    html += '<g class="pl" data-p="ball" style="cursor:' + (ui.edit ? 'grab' : 'default') + '"><circle r="1.2" fill="#FFFFFF" stroke="#0E1512" stroke-width="0.35"></circle></g>';
+    svg.innerHTML = html;
+    if (ui.anim.from > p.steps.length - 1) ui.anim.from = p.steps.length - 1;
+    drawTrails();
+    placeAt(ui.anim.from, ui.anim.prog);
+    if (ui.anim.playing) startLoop();
+  }
+
+  function drawTrails() {
+    var g = document.getElementById('trails');
+    if (!g) return;
+    var p = play(), i = ui.anim.from, a = p.steps[i], b = p.steps[i + 1], h = '';
+    if (b && !ui.edit) {
+      for (var k = 0; k < 7; k++) {
+        var dx = b.pos[k][0] - a.pos[k][0], dy = b.pos[k][1] - a.pos[k][1];
+        if (Math.sqrt(dx * dx + dy * dy) > 2.5) h += line(a.pos[k], b.pos[k], '#FFFFFF', 0.45, '1.4 1.1', 'aw');
+      }
+      var bdx = b.ball[0] - a.ball[0], bdy = b.ball[1] - a.ball[1];
+      if (Math.sqrt(bdx * bdx + bdy * bdy) > 1.5) h += line(a.ball, b.ball, '#B8F25C', 0.6, '', 'ah');
+    }
+    g.innerHTML = h;
+  }
+  function line(p1, p2, color, w, dash, mk) {
+    var dx = p2[0] - p1[0], dy = p2[1] - p1[1], d = Math.sqrt(dx * dx + dy * dy) || 1, s = 3.2 / d, e = 3.4 / d;
+    if (s + e > 0.9) { s = 0.2; e = 0.2; }
+    return '<line x1="' + (p1[0] + dx * s) + '" y1="' + (p1[1] + dy * s) + '" x2="' + (p2[0] - dx * e) + '" y2="' + (p2[1] - dy * e) + '" stroke="' + color + '" stroke-width="' + w + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + ' marker-end="url(#' + mk + ')" opacity="0.9"></line>';
+  }
+
+  function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+  function placeAt(from, prog) {
+    var p = play(), a = p.steps[from], b = p.steps[from + 1] || a, t = ease(prog);
+    var nodes = document.querySelectorAll('#board .pl'), pos = [];
+    Array.prototype.forEach.call(nodes, function (n) {
+      var k = n.getAttribute('data-p');
+      var pa = k === 'ball' ? a.ball : a.pos[k], pb = k === 'ball' ? b.ball : b.pos[k];
+      var x = pa[0] + (pb[0] - pa[0]) * t, y = pa[1] + (pb[1] - pa[1]) * t;
+      if (k === 'ball') { pos.forEach(function (q) { if (Math.abs(q[0] - x) < 2.4 && Math.abs(q[1] - y) < 2.4) { x = q[0] + 2.6; y = q[1] + 1.6; } }); }
+      else pos[k] = [x, y];
+      n.setAttribute('transform', 'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ')');
+    });
+  }
+
+  var raf = null;
+  function stopLoop() { if (raf) cancelAnimationFrame(raf); raf = null; }
+  function startLoop() {
+    stopLoop();
+    var a = ui.anim;
+    a.t0 = performance.now() - (a.phase === 'move' ? a.prog * MOVE_MS : 0);
+    function tick(now) {
+      if (!a.playing) return;
+      var p = play();
+      if (a.phase === 'hold') {
+        if (now - a.t0 >= HOLD_MS) { a.phase = 'move'; a.t0 = now; }
+      } else {
+        a.prog = Math.min(1, (now - a.t0) / MOVE_MS);
+        placeAt(a.from, a.prog);
+        if (a.prog >= 1) {
+          a.from += 1; a.prog = 0; a.phase = 'hold'; a.t0 = now;
+          if (a.from >= p.steps.length - 1) { a.playing = false; render(); return; }
+          refreshStepUi();
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    }
+    raf = requestAnimationFrame(tick);
+  }
+  function refreshStepUi() {
+    drawTrails();
+    var items = document.querySelectorAll('.steps .step');
+    Array.prototype.forEach.call(items, function (el, i) { el.classList.toggle('on', i === ui.anim.from); });
+    var hint = document.querySelector('.cols .row .hint');
+    if (hint) hint.textContent = 'Step ' + (ui.anim.from + 1) + ' of ' + play().steps.length;
+  }
+  function resetAnim() { ui.anim.from = 0; ui.anim.prog = 0; ui.anim.playing = false; ui.anim.phase = 'move'; }
+
+  // drag in edit mode
+  var drag = null;
+  document.addEventListener('pointerdown', function (e) {
+    if (!ui.edit || ui.tab !== 'tactics') return;
+    var g = e.target.closest && e.target.closest('#board .pl');
+    if (!g) return;
+    e.preventDefault();
+    drag = { k: g.getAttribute('data-p'), svg: document.getElementById('board') };
+    try { drag.svg.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    var pt = drag.svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    var loc = pt.matrixTransform(drag.svg.getScreenCTM().inverse());
+    var x = Math.max(1, Math.min(104, loc.x)), y = Math.max(1, Math.min(67, loc.y));
+    var s = play().steps[ui.anim.from];
+    var r = [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+    if (drag.k === 'ball') s.ball = r; else s.pos[drag.k] = r;
+    placeAt(ui.anim.from, 0);
+  });
+  document.addEventListener('pointerup', function () { if (drag) { drag = null; save(); } });
+
+  // ---------- events ----------
+  document.getElementById('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    ui.tab = b.dataset.tab; ui.sel = null; ui.full = false; resetAnim(); render();
+  });
+
+  document.getElementById('app').addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]'); if (!el) return;
+    var act = el.getAttribute('data-act');
+    var d = el.dataset;
+    switch (act) {
+      // lineup
+      case 'form': S.lineup.formation = d.f; save(); render(); break;
+      case 'slot': {
+        var i = Number(d.i);
+        if (ui.sel && ui.sel.kind === 'bench') { assign(i, ui.sel.id); ui.sel = null; save(); }
+        else if (ui.sel && ui.sel.kind === 'slot' && ui.sel.i !== i) {
+          var s = S.lineup.slots, t = s[i]; s[i] = s[ui.sel.i]; s[ui.sel.i] = t; ui.sel = null; save();
+        } else if (ui.sel && ui.sel.kind === 'slot') ui.sel = null;
+        else ui.sel = { kind: 'slot', i: i };
+        render(); break;
+      }
+      case 'bench':
+        if (ui.sel && ui.sel.kind === 'slot') { assign(ui.sel.i, d.id); ui.sel = null; save(); }
+        else if (ui.sel && ui.sel.kind === 'bench' && ui.sel.id === d.id) ui.sel = null;
+        else ui.sel = { kind: 'bench', id: d.id };
+        render(); break;
+      case 'toBench': S.lineup.slots[ui.sel.i] = null; ui.sel = null; cleanSubs(); save(); render(); break;
+      case 'savedef': S.defaultLineup = clone(S.lineup); save(); toast('Saved as Default'); render(); break;
+      case 'loaddef':
+        if (S.defaultLineup) {
+          S.lineup = clone(S.defaultLineup);
+          S.lineup.slots = S.lineup.slots.map(function (id) { var m = id && member(id); return m && m.in ? id : null; });
+          cleanSubs(); ui.sel = null; save(); toast('Default loaded'); render();
+        }
+        break;
+      case 'clear': S.lineup.slots = [null, null, null, null, null, null, null]; S.lineup.subs = []; ui.sel = null; save(); render(); break;
+      case 'addsub':
+        if (ui.subOn && ui.subOff) { S.lineup.subs.push({ half: 2, on: ui.subOn, off: ui.subOff }); ui.subOn = ''; ui.subOff = ''; save(); render(); }
+        else toast('Pick who comes on and who comes off');
+        break;
+      case 'delsub': S.lineup.subs.splice(Number(d.i), 1); save(); render(); break;
+
+      // members
+      case 'setin': case 'setout': {
+        e.stopPropagation();
+        var m = member(d.id); if (!m) break;
+        m.in = act === 'setin';
+        if (!m.in) { var ix = S.lineup.slots.indexOf(m.id); if (ix !== -1) S.lineup.slots[ix] = null; }
+        cleanSubs(); save(); render(); break;
+      }
+      case 'editm': {
+        var mm = member(d.id); if (!mm) break;
+        ui.editId = mm.id; ui.confirmRemove = false;
+        ui.draft = { name: mm.name, num: mm.num, pos: mm.pos };
+        render(); break;
+      }
+      case 'pos': syncDraft(); ui.draft.pos = d.p; render(); break;
+      case 'cancelm': ui.editId = null; ui.confirmRemove = false; ui.draft = { name: '', num: '', pos: 'MID' }; render(); break;
+      case 'delm':
+        if (!ui.confirmRemove) { syncDraft(); ui.confirmRemove = true; render(); break; }
+        S.members = S.members.filter(function (x) { return x.id !== ui.editId; });
+        S.lineup.slots = S.lineup.slots.map(function (id) { return id === ui.editId ? null : id; });
+        if (S.defaultLineup) S.defaultLineup.slots = S.defaultLineup.slots.map(function (id) { return id === ui.editId ? null : id; });
+        cleanSubs();
+        ui.editId = null; ui.confirmRemove = false; ui.draft = { name: '', num: '', pos: 'MID' };
+        save(); render(); break;
+
+      // tactics
+      case 'ptype': ui.ptype = d.t; resetAnim(); render(); break;
+      case 'playpause': {
+        var a = ui.anim, p = play();
+        if (a.playing) { a.playing = false; stopLoop(); render(); break; }
+        if (a.from >= p.steps.length - 1) resetAnim();
+        if (ui.edit) ui.edit = false;
+        a.playing = true; render(); break;
+      }
+      case 'restart': resetAnim(); render(); break;
+      case 'gostep': ui.anim.playing = false; ui.anim.from = Number(d.i); ui.anim.prog = 0; ui.anim.phase = 'move'; render(); break;
+      case 'edit': ui.edit = !ui.edit; ui.anim.playing = false; ui.anim.prog = 0; render(); break;
+      case 'full': ui.full = !ui.full; render(); break;
+      case 'addstep': {
+        var pl = play(), cur = pl.steps[ui.anim.from];
+        pl.steps.splice(ui.anim.from + 1, 0, { text: 'New step', pos: clone(cur.pos), ball: clone(cur.ball) });
+        ui.anim.from += 1; save(); render(); break;
+      }
+      case 'delstep': {
+        var pd = play(); if (pd.steps.length < 2) break;
+        pd.steps.splice(ui.anim.from, 1); ui.anim.from = Math.max(0, ui.anim.from - 1); save(); render(); break;
+      }
+      case 'resetplay': S.plays[ui.ptype] = seedPlays()[ui.ptype]; resetAnim(); save(); toast('Play reset'); render(); break;
+    }
+  });
+
+  function syncDraft() {
+    var f = document.querySelector('form[data-act="savem"]'); if (!f) return;
+    ui.draft.name = f.elements.name.value; ui.draft.num = f.elements.num.value;
+  }
+
+  document.getElementById('app').addEventListener('submit', function (e) {
+    var f = e.target; if (f.getAttribute('data-act') !== 'savem') return;
+    e.preventDefault();
+    var name = f.elements.name.value.trim(), num = f.elements.num.value.trim();
+    if (!name) { toast('Add a name'); return; }
+    if (ui.editId) {
+      var m = member(ui.editId);
+      if (m) { m.name = name; m.num = num; m.pos = ui.draft.pos; }
+      toast('Player updated');
+    } else {
+      S.members.push({ id: uid(), name: name, num: num, pos: ui.draft.pos, in: true });
+      toast(name + ' added');
+    }
+    ui.editId = null; ui.confirmRemove = false; ui.draft = { name: '', num: '', pos: ui.draft.pos };
+    save(); render();
+  });
+
+  document.getElementById('app').addEventListener('change', function (e) {
+    var act = e.target.getAttribute('data-act');
+    if (act === 'subOn') ui.subOn = e.target.value;
+    if (act === 'subOff') ui.subOff = e.target.value;
+  });
+  document.getElementById('app').addEventListener('input', function (e) {
+    var act = e.target.getAttribute('data-act');
+    if (act === 'steptext') { play().steps[Number(e.target.dataset.i)].text = e.target.value; save(); }
+    if (act === 'title') { play().title = e.target.value; save(); }
+  });
+  document.getElementById('app').addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('mrow')) { e.preventDefault(); e.target.click(); }
+  });
+
+  render();
+  load();
+})();
