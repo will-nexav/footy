@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- constants ----------
-  var POS = ['GK', 'DEF', 'MID', 'FWD'];
+  var POS = ['GK', 'DEF', 'MID', 'WIDE', 'FWD'];
   var FORMS = {
     '231': { label: '2-3-1', roles: ['GK', 'DEF', 'DEF', 'MID', 'MID', 'MID', 'FWD'], xy: [[50, 88], [30, 68], [70, 68], [17, 44], [50, 47], [83, 44], [50, 17]] },
     '321': { label: '3-2-1', roles: ['GK', 'DEF', 'DEF', 'DEF', 'MID', 'MID', 'FWD'], xy: [[50, 88], [18, 67], [50, 70], [82, 67], [32, 44], [68, 44], [50, 17]] }
@@ -67,7 +67,7 @@
   // ---------- state + sync ----------
   var S = freshState();
   var ui = {
-    tab: 'lineup', sel: null, editId: null, draft: { name: '', num: '', pos: 'MID' }, confirmRemove: false,
+    tab: 'lineup', sel: null, editId: null, draft: { name: '', num: '', positions: [] }, confirmRemove: false,
     subOn: '', subOff: '',
     ptype: 'longthrow', edit: false, full: false,
     anim: { from: 0, prog: 0, playing: false, phase: 'move', t0: 0 }
@@ -82,6 +82,10 @@
     out.plays = Object.assign(seedPlays(), d.plays || {});
     if (!out.lineup || !Array.isArray(out.lineup.slots)) out.lineup = base.lineup;
     if (!Array.isArray(out.lineup.subs)) out.lineup.subs = [];
+    out.members = (out.members || []).map(function (m) {
+      if (!Array.isArray(m.positions)) { m.positions = m.pos ? [m.pos] : ['MID']; delete m.pos; }
+      return m;
+    });
     return out;
   }
 
@@ -140,6 +144,7 @@
     var on = S.lineup.slots;
     return sortedMembers().filter(function (m) { return m.in && on.indexOf(m.id) === -1; });
   }
+  function posText(m) { return (m.positions || []).join(' / '); }
   function nm(id) { var m = member(id); return m ? m.name : '?'; }
   function numOf(id) { var m = member(id); return m && m.num !== '' ? m.num : ''; }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -172,7 +177,7 @@
     var bench = benchPlayers();
     var benchHtml = bench.length ? '<div class="bench">' + bench.map(function (m) {
       var sel = ui.sel && ui.sel.kind === 'bench' && ui.sel.id === m.id;
-      return '<button class="bench-card' + (sel ? ' sel' : '') + '" data-act="bench" data-id="' + m.id + '"><span class="num">' + esc(m.num || '?') + '</span><span class="who"><b>' + esc(m.name) + '</b><span>' + esc(m.pos) + '</span></span></button>';
+      return '<button class="bench-card' + (sel ? ' sel' : '') + '" data-act="bench" data-id="' + m.id + '"><span class="num">' + esc(m.num || '?') + '</span><span class="who"><b>' + esc(m.name) + '</b><span>' + esc(posText(m)) + '</span></span></button>';
     }).join('') + '</div>' : '<div class="empty-note">' + (S.members.length ? 'Everyone available is on the pitch.' : 'No players yet. Add your squad in Members.') + '</div>';
 
     var hint = ui.sel ? (ui.sel.kind === 'slot' ? 'Now tap a bench player, or another position to swap.' : 'Now tap a position to put them in.') : 'Tap a position, then a bench player to swap.';
@@ -247,7 +252,7 @@
     var inCount = list.filter(function (m) { return m.in; }).length;
     var rows = list.map(function (m) {
       return '<div class="mrow' + (ui.editId === m.id ? ' editing' : '') + '" data-act="editm" data-id="' + m.id + '" role="button" tabindex="0">' +
-        '<span class="n">' + esc(m.num) + '</span><span style="font-weight:600">' + esc(m.name) + '</span><span style="color:var(--soft)">' + esc(m.pos) + '</span>' +
+        '<span class="n">' + esc(m.num) + '</span><span style="font-weight:600">' + esc(m.name) + '</span><span style="color:var(--soft)">' + esc(posText(m)) + '</span>' +
         '<span class="inout"><button data-act="setin" data-id="' + m.id + '" class="' + (m.in ? 'in' : '') + '">In</button><button data-act="setout" data-id="' + m.id + '" class="' + (m.in ? '' : 'out') + '">Out</button></span></div>';
     }).join('');
     var d = ui.draft, editing = !!ui.editId;
@@ -262,8 +267,8 @@
           '<h2 style="font-size:20px">' + (editing ? 'Edit player' : 'Add player') + '</h2>' +
           '<label>Name<input type="text" name="name" placeholder="Player name" value="' + esc(d.name) + '" required></label>' +
           '<label>Number<input type="number" name="num" inputmode="numeric" min="0" max="99" placeholder="e.g. 10" value="' + esc(d.num) + '"></label>' +
-          '<div class="form"><span class="label" style="letter-spacing:0;text-transform:none;font-size:13px">Preferred position</span><div class="pos4">' +
-            POS.map(function (p) { return '<button type="button" data-act="pos" data-p="' + p + '" class="' + (d.pos === p ? 'on' : '') + '">' + p + '</button>'; }).join('') +
+          '<div class="form"><span class="label" style="letter-spacing:0;text-transform:none;font-size:13px">Positions (pick all that fit)</span><div class="pos4">' +
+            POS.map(function (p) { return '<button type="button" data-act="pos" data-p="' + p + '" class="' + (d.positions.indexOf(p) !== -1 ? 'on' : '') + '" aria-pressed="' + (d.positions.indexOf(p) !== -1) + '">' + p + '</button>'; }).join('') +
           '</div></div>' +
           '<button type="submit" class="btn primary">' + (editing ? 'Save changes' : 'Add to squad') + '</button>' +
           (editing ? '<div class="row"><button type="button" class="btn small" data-act="cancelm">Cancel</button><button type="button" class="btn small danger" data-act="delm">' + (ui.confirmRemove ? 'Tap again to remove' : 'Remove player') + '</button></div>' : '') +
@@ -294,30 +299,29 @@
     }).join('');
     var tabs = PLAY_TYPES.map(function (t) { return '<button data-act="ptype" data-t="' + t[0] + '" class="' + (ui.ptype === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('');
     var last = a.from >= p.steps.length - 1 && !a.playing;
-    return '<div class="row spread" style="margin-bottom:18px">' +
-        '<div class="seg" style="flex-wrap:wrap">' + tabs + '</div>' +
-        '<div class="row">' +
-          '<button class="btn" data-act="edit">' + (ui.edit ? 'Done editing' : 'Edit') + '</button>' +
-          '<button class="btn primary" data-act="full">' + (ui.full ? 'Exit full screen' : 'Show full screen') + '</button>' +
-        '</div></div>' +
-      '<div class="cols">' +
-        '<div style="display:flex;flex-direction:column;gap:12px;flex:none;max-width:100%">' +
+    return '<div class="tlayout">' +
+        '<div class="boardbox">' +
           '<svg class="tpitch" id="board" viewBox="0 0 105 68" role="img" aria-label="' + esc(p.title) + ' play"></svg>' +
-          '<div class="row">' +
+          '<div class="overlay">' +
             '<button class="btn solid" data-act="playpause">' + (a.playing ? 'Pause' : (last ? 'Replay' : 'Play')) + '</button>' +
-            '<button class="btn" data-act="restart">Restart</button>' +
-            '<span class="hint">Step ' + (a.from + 1) + ' of ' + p.steps.length + '</span>' +
+            '<button class="btn ghost" data-act="restart">Restart</button>' +
+            '<span class="stepcount">Step ' + (a.from + 1) + ' of ' + p.steps.length + '</span>' +
           '</div>' +
         '</div>' +
-        '<section class="side">' +
-          '<div><div class="label">' + esc(PLAY_TYPES.filter(function (t) { return t[0] === ui.ptype; })[0][1]) + '</div>' +
-            (ui.edit ? '<input type="text" data-act="title" value="' + esc(p.title) + '" style="margin-top:6px;width:100%;font-size:20px;font-weight:700" aria-label="Play title">'
-              : '<h1 style="margin-top:6px;font-size:26px">' + esc(p.title) + (p.draft ? '<span class="draft">DRAFT</span>' : '') + '</h1>') +
-            '<div class="hint" style="margin-top:6px">' + esc(p.note || '') + '</div></div>' +
+        '<section class="tside">' +
+          '<div class="types">' + tabs + '</div>' +
+          '<div>' +
+            (ui.edit ? '<input type="text" data-act="title" value="' + esc(p.title) + '" style="width:100%;font-size:18px;font-weight:700" aria-label="Play title">'
+              : '<h1 style="font-size:22px">' + esc(p.title) + (p.draft ? '<span class="draft">DRAFT</span>' : '') + '</h1>') +
+            '<div class="hint" style="margin-top:4px">' + esc(p.note || '') + '</div></div>' +
           '<ol class="steps">' + steps + '</ol>' +
           (ui.edit ? '<div class="hint">Drag players and the ball to set this step. Tap a number to pick a step.</div>' +
-            '<div class="row"><button class="btn small" data-act="addstep">Add step</button><button class="btn small danger" data-act="delstep"' + (p.steps.length < 2 ? ' disabled' : '') + '>Delete step</button><button class="btn small" data-act="resetplay">Reset play</button></div>'
+            '<div class="row"><button class="btn small" data-act="addstep">Add step</button><button class="btn small danger" data-act="delstep"' + (p.steps.length < 2 ? ' disabled' : '') + '>Delete</button><button class="btn small" data-act="resetplay">Reset</button></div>'
             : '<div class="row hint"><span><span style="color:var(--lime);font-weight:700">solid</span> = ball</span><span><span style="color:var(--text);font-weight:700">dashed</span> = run</span></div>') +
+          '<div class="row" style="margin-top:auto">' +
+            '<button class="btn small" data-act="edit">' + (ui.edit ? 'Done editing' : 'Edit') + '</button>' +
+            '<button class="btn small primary" data-act="full">' + (ui.full ? 'Exit full screen' : 'Full screen') + '</button>' +
+          '</div>' +
         '</section></div>';
   }
 
@@ -415,7 +419,7 @@
     drawTrails();
     var items = document.querySelectorAll('.steps .step');
     Array.prototype.forEach.call(items, function (el, i) { el.classList.toggle('on', i === ui.anim.from); });
-    var hint = document.querySelector('.cols .row .hint');
+    var hint = document.querySelector('.stepcount');
     if (hint) hint.textContent = 'Step ' + (ui.anim.from + 1) + ' of ' + play().steps.length;
   }
   function resetAnim() { ui.anim.from = 0; ui.anim.prog = 0; ui.anim.playing = false; ui.anim.phase = 'move'; }
@@ -496,18 +500,24 @@
       case 'editm': {
         var mm = member(d.id); if (!mm) break;
         ui.editId = mm.id; ui.confirmRemove = false;
-        ui.draft = { name: mm.name, num: mm.num, pos: mm.pos };
+        ui.draft = { name: mm.name, num: mm.num, positions: (mm.positions || ['MID']).slice() };
         render(); break;
       }
-      case 'pos': syncDraft(); ui.draft.pos = d.p; render(); break;
-      case 'cancelm': ui.editId = null; ui.confirmRemove = false; ui.draft = { name: '', num: '', pos: 'MID' }; render(); break;
+      case 'pos': {
+        syncDraft();
+        var ps = ui.draft.positions, at = ps.indexOf(d.p);
+        if (at === -1) ps.push(d.p); else ps.splice(at, 1);
+        ui.draft.positions = POS.filter(function (x) { return ps.indexOf(x) !== -1; });
+        render(); break;
+      }
+      case 'cancelm': ui.editId = null; ui.confirmRemove = false; ui.draft = { name: '', num: '', positions: [] }; render(); break;
       case 'delm':
         if (!ui.confirmRemove) { syncDraft(); ui.confirmRemove = true; render(); break; }
         S.members = S.members.filter(function (x) { return x.id !== ui.editId; });
         S.lineup.slots = S.lineup.slots.map(function (id) { return id === ui.editId ? null : id; });
         if (S.defaultLineup) S.defaultLineup.slots = S.defaultLineup.slots.map(function (id) { return id === ui.editId ? null : id; });
         cleanSubs();
-        ui.editId = null; ui.confirmRemove = false; ui.draft = { name: '', num: '', pos: 'MID' };
+        ui.editId = null; ui.confirmRemove = false; ui.draft = { name: '', num: '', positions: [] };
         save(); render(); break;
 
       // tactics
@@ -546,15 +556,16 @@
     e.preventDefault();
     var name = f.elements.name.value.trim(), num = f.elements.num.value.trim();
     if (!name) { toast('Add a name'); return; }
+    if (!ui.draft.positions.length) { toast('Pick at least one position'); return; }
     if (ui.editId) {
       var m = member(ui.editId);
-      if (m) { m.name = name; m.num = num; m.pos = ui.draft.pos; }
+      if (m) { m.name = name; m.num = num; m.positions = ui.draft.positions.slice(); delete m.pos; }
       toast('Player updated');
     } else {
-      S.members.push({ id: uid(), name: name, num: num, pos: ui.draft.pos, in: true });
+      S.members.push({ id: uid(), name: name, num: num, positions: ui.draft.positions.slice(), in: true });
       toast(name + ' added');
     }
-    ui.editId = null; ui.confirmRemove = false; ui.draft = { name: '', num: '', pos: ui.draft.pos };
+    ui.editId = null; ui.confirmRemove = false; ui.draft = { name: '', num: '', positions: [] };
     save(); render();
   });
 
