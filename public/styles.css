@@ -148,3 +148,4 @@ select, input[type=text], input[type=number] { height: 46px; border-radius: 10px
 .seg3 { display: flex; gap: 6px; }
 .seg3 button { flex: 1; height: 44px; border-radius: 8px; border: 1px solid var(--line2); background: transparent; color: var(--text); font-weight: 600; }
 .seg3 button.on { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 700; }
+.pos4 sup { font-size: 10px; margin-left: 2px; }

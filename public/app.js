@@ -3,10 +3,11 @@
   'use strict';
 
   // ---------- constants ----------
-  var POS = ['GK', 'DEF', 'MID', 'WIDE', 'FWD'];
+  var POS = ['GK', 'LCB', 'CB', 'RCB', 'CDM', 'LM', 'LCM', 'RCM', 'RM', 'CF'];
+  var OLD_POS = { GK: ['GK'], DEF: ['LCB', 'RCB'], MID: ['CDM'], WIDE: ['LM', 'RM'], FWD: ['CF'] };
   var FORMS = {
-    '231': { label: '2-3-1', roles: ['GK', 'DEF', 'DEF', 'MID', 'MID', 'MID', 'FWD'], xy: [[50, 88], [30, 68], [70, 68], [17, 44], [50, 47], [83, 44], [50, 17]] },
-    '321': { label: '3-2-1', roles: ['GK', 'DEF', 'DEF', 'DEF', 'MID', 'MID', 'FWD'], xy: [[50, 88], [18, 67], [50, 70], [82, 67], [32, 44], [68, 44], [50, 17]] }
+    '231': { label: '2-3-1', roles: ['GK', 'LCB', 'RCB', 'LM', 'CDM', 'RM', 'CF'], xy: [[50, 88], [30, 68], [70, 68], [17, 44], [50, 47], [83, 44], [50, 17]] },
+    '321': { label: '3-2-1', roles: ['GK', 'LCB', 'CB', 'RCB', 'LCM', 'RCM', 'CF'], xy: [[50, 88], [18, 67], [50, 70], [82, 67], [32, 44], [68, 44], [50, 17]] }
   };
   var PLAY_TYPES = [['longthrow', 'Long Throw'], ['buildup', 'Build Up'], ['defense', 'Defense'], ['longkick', 'Long Kick']];
   var MOVE_MS = 1400;
@@ -108,6 +109,9 @@
     out.members = (out.members || []).map(function (m) {
       if (!Array.isArray(m.positions)) { m.positions = m.pos ? [m.pos] : ['MID']; delete m.pos; }
       if (!m.foot) m.foot = 'R';
+      var mapped = [];
+      m.positions.forEach(function (p) { (OLD_POS[p] || [p]).forEach(function (q) { if (POS.indexOf(q) !== -1 && mapped.indexOf(q) === -1) mapped.push(q); }); });
+      m.positions = mapped;
       return m;
     });
     return out;
@@ -197,27 +201,12 @@
   }
 
   // ---------- lineup ----------
-  // Which member positions suit each slot, best first.
-  var FITS = {
-    '231': [['GK'], ['DEF'], ['DEF'], ['WIDE', 'MID'], ['MID'], ['WIDE', 'MID'], ['FWD']],
-    '321': [['GK'], ['DEF'], ['DEF'], ['DEF'], ['MID'], ['MID'], ['FWD']]
-  };
+  // Preferred positions are listed in order: first pick ranks highest.
   function fitScore(m, i) {
-    var want = FITS[S.lineup.formation][i], ps = m.positions || [], best = 0;
-    ps.forEach(function (p, rank) {
-      var w = want.indexOf(p);
-      if (w !== -1) best = Math.max(best, 10 - w * 3 - rank);
-    });
-    return best;
+    var role = FORMS[S.lineup.formation].roles[i], rank = (m.positions || []).indexOf(role);
+    return rank === -1 ? 0 : 10 - rank;
   }
-  function slotName(i) {
-    var f = S.lineup.formation, r = FORMS[f].roles[i];
-    if (f === '231' && (i === 3 || i === 5)) return (i === 3 ? 'left' : 'right') + ' wide';
-    if (f === '231' && (i === 1 || i === 2)) return (i === 1 ? 'left' : 'right') + ' ' + r;
-    if (f === '321' && i >= 1 && i <= 3) return ['left', 'center', 'right'][i - 1] + ' ' + r;
-    if (f === '321' && (i === 4 || i === 5)) return (i === 4 ? 'left' : 'right') + ' ' + r;
-    return r;
-  }
+  function slotName(i) { return FORMS[S.lineup.formation].roles[i]; }
   function card(m, extra, sel) {
     return '<button class="bench-card' + (sel ? ' sel' : '') + '" data-act="bench" data-id="' + m.id + '"><span class="num">' + esc(m.num || '?') + '</span><span class="who"><b>' + esc(m.name) + '</b><span>' + esc(posText(m)) + (extra ? '  |  ' + extra : '') + '</span></span></button>';
   }
@@ -334,8 +323,8 @@
           seg('type', [['squad', 'Squad'], ['reserve', 'Reserve']], d.reserve ? 'reserve' : 'squad') +
           '<label>Name<input type="text" name="name" placeholder="Player name" value="' + esc(d.name) + '" required></label>' +
           '<label>Number<input type="number" name="num" inputmode="numeric" min="0" max="99" placeholder="e.g. 10" value="' + esc(d.num) + '"></label>' +
-          '<div class="form" style="gap:6px"><span class="flabel">Positions (pick all that fit)</span><div class="pos4">' +
-            POS.map(function (p) { return '<button type="button" data-act="pos" data-p="' + p + '" class="' + (d.positions.indexOf(p) !== -1 ? 'on' : '') + '" aria-pressed="' + (d.positions.indexOf(p) !== -1) + '">' + p + '</button>'; }).join('') +
+          '<div class="form" style="gap:6px"><span class="flabel">Preferred positions (first pick = main)</span><div class="pos4">' +
+            POS.map(function (p) { var k = d.positions.indexOf(p); return '<button type="button" data-act="pos" data-p="' + p + '" class="' + (k !== -1 ? 'on' : '') + '" aria-pressed="' + (k !== -1) + '">' + p + (k !== -1 ? '<sup>' + (k + 1) + '</sup>' : '') + '</button>'; }).join('') +
           '</div></div>' +
           '<div class="form" style="gap:6px"><span class="flabel">Foot</span>' + seg('foot', [['R', 'Right'], ['L', 'Left'], ['B', 'Both']], d.foot || 'R') + '</div>' +
           '<div class="form" style="gap:6px"><span class="flabel">Long throw</span>' + seg('lt', [['no', 'No'], ['yes', 'Yes']], d.longThrow ? 'yes' : 'no') + '</div>' +
@@ -587,7 +576,7 @@
         syncDraft();
         var ps = ui.draft.positions, at = ps.indexOf(d.p);
         if (at === -1) ps.push(d.p); else ps.splice(at, 1);
-        ui.draft.positions = POS.filter(function (x) { return ps.indexOf(x) !== -1; });
+        ui.draft.positions = ps;
         render(); break;
       }
       case 'lt': syncDraft(); ui.draft.longThrow = d.v === 'yes'; render(); break;
