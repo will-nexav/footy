@@ -31,13 +31,12 @@
     ];
     return {
       longthrow: {
-        title: 'Tall guys in the box', note: 'Side throw-in. Andrew, Cristian, Will and Joey attack the box.',
-        names: { 1: 'Andrew', 3: 'Cristian', 4: 'Will', 5: '@thrower', 6: 'Joey' },
+        title: 'The Rory Delap', note: 'Side throw-in. Andrew holds in the box, winger at the back post, Cristian and Will run in.',
+        names: { 2: 'Andrew', 4: 'Cristian', 5: '@thrower', 6: 'Will' },
         steps: [
-          st('Our long thrower takes it from the right sideline. Andrew, Cristian, Will and Joey set up in the box.', [[6, 34], [92, 44], [52, 40], [95, 24], [88, 33], [82, 61], [82, 28]], [83, 64]),
-          st('Throw to the near post. Andrew attacks it and flicks it on.', [[6, 34], [97, 44], [52, 40], [97, 26], [93, 34], [82, 60], [86, 30]], [97, 44]),
-          st('Cristian and Will crash the far post for the flick.', [[6, 34], [97, 42], [52, 40], [100, 28], [98, 33], [84, 58], [88, 30]], [100, 29]),
-          st('Joey sits at the edge for the second ball. Back stays at halfway.', [[6, 34], [97, 42], [50, 40], [100, 28], [98, 33], [84, 56], [86, 32]], [86, 32])
+          st('Thrower on the right sideline. Andrew holds in the box, winger waits at the back post, Cristian and Will start outside the box. One back stays at halfway.', [[6, 34], [50, 34], [95, 42], [92, 18], [80, 30], [84, 61], [78, 40]], [85, 64]),
+          st('Long throw into Andrew. Cristian and Will run in, winger comes in at the back post.', [[6, 34], [50, 34], [95, 42], [96, 23], [88, 30], [84, 60], [87, 41]], [95, 42]),
+          st('Andrew flicks or wins it. Winger attacks the back post, Cristian and Will crash the middle.', [[6, 34], [50, 35], [96, 41], [99, 28], [95, 33], [84, 58], [94, 38]], [99, 29])
         ]
       },
       buildup: {
@@ -76,7 +75,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 4,
+      v: 1, seedV: 5,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -102,7 +101,7 @@
     var out = Object.assign(base, d);
     out.plays = Object.assign(seedPlays(), d.plays || {});
     if ((d.seedV || 1) < 3) { var sp = seedPlays(); ['longthrow', 'buildup', 'buildupR', 'longkick'].forEach(function (k) { out.plays[k] = sp[k]; }); out.seedV = 3; }
-    if ((out.seedV || 1) < 4) { out.plays.longthrow = seedPlays().longthrow; out.seedV = 4; }
+    if ((out.seedV || 1) < 5) { out.plays.longthrow = seedPlays().longthrow; out.seedV = 5; }
     if (!out.lineup || !Array.isArray(out.lineup.slots)) out.lineup = base.lineup;
     if (!Array.isArray(out.lineup.backups) || out.lineup.backups.length !== 7) out.lineup.backups = [null, null, null, null, null, null, null];
     delete out.lineup.subs;
