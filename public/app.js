@@ -57,7 +57,7 @@
     return {
       v: 1,
       members: [],
-      lineup: { formation: '231', slots: [null, null, null, null, null, null, null], subs: [] },
+      lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
       match: { halves: 2, mins: 25 },
       plays: seedPlays()
@@ -68,7 +68,7 @@
   var S = freshState();
   var ui = {
     tab: 'lineup', sel: null, editId: null, draft: { name: '', num: '', positions: [] }, confirmRemove: false,
-    subOn: '', subOff: '',
+    mode: 'starter',
     ptype: 'longthrow', edit: false, full: false,
     anim: { from: 0, prog: 0, playing: false, phase: 'move', t0: 0 }
   };
@@ -81,7 +81,8 @@
     var out = Object.assign(base, d);
     out.plays = Object.assign(seedPlays(), d.plays || {});
     if (!out.lineup || !Array.isArray(out.lineup.slots)) out.lineup = base.lineup;
-    if (!Array.isArray(out.lineup.subs)) out.lineup.subs = [];
+    if (!Array.isArray(out.lineup.backups) || out.lineup.backups.length !== 7) out.lineup.backups = [null, null, null, null, null, null, null];
+    delete out.lineup.subs;
     out.members = (out.members || []).map(function (m) {
       if (!Array.isArray(m.positions)) { m.positions = m.pos ? [m.pos] : ['MID']; delete m.pos; }
       return m;
@@ -162,49 +163,70 @@
   }
 
   // ---------- lineup ----------
+  // Which member positions suit each slot, best first.
+  var FITS = {
+    '231': [['GK'], ['DEF'], ['DEF'], ['WIDE', 'MID'], ['MID'], ['WIDE', 'MID'], ['FWD']],
+    '321': [['GK'], ['DEF'], ['DEF'], ['DEF'], ['MID'], ['MID'], ['FWD']]
+  };
+  function fitScore(m, i) {
+    var want = FITS[S.lineup.formation][i], ps = m.positions || [], best = 0;
+    ps.forEach(function (p, rank) {
+      var w = want.indexOf(p);
+      if (w !== -1) best = Math.max(best, 10 - w * 3 - rank);
+    });
+    return best;
+  }
+  function slotName(i) {
+    var f = S.lineup.formation, r = FORMS[f].roles[i];
+    if (f === '231' && (i === 3 || i === 5)) return (i === 3 ? 'left' : 'right') + ' wide';
+    if (f === '231' && (i === 1 || i === 2)) return (i === 1 ? 'left' : 'right') + ' ' + r;
+    if (f === '321' && i >= 1 && i <= 3) return ['left', 'center', 'right'][i - 1] + ' ' + r;
+    if (f === '321' && (i === 4 || i === 5)) return (i === 4 ? 'left' : 'right') + ' ' + r;
+    return r;
+  }
+  function card(m, extra, sel) {
+    return '<button class="bench-card' + (sel ? ' sel' : '') + '" data-act="bench" data-id="' + m.id + '"><span class="num">' + esc(m.num || '?') + '</span><span class="who"><b>' + esc(m.name) + '</b><span>' + esc(posText(m)) + (extra ? '  |  ' + extra : '') + '</span></span></button>';
+  }
+
   function lineupView() {
     var f = FORMS[S.lineup.formation];
+    var backups = S.lineup.backups;
     var slots = S.lineup.slots.map(function (id, i) {
-      var m = id ? member(id) : null;
+      var m = id ? member(id) : null, bk = backups[i] ? member(backups[i]) : null;
       var sel = ui.sel && ui.sel.kind === 'slot' && ui.sel.i === i;
       var xy = f.xy[i];
       return '<button class="slot' + (sel ? ' sel' : '') + '" data-act="slot" data-i="' + i + '" style="left:' + xy[0] + '%;top:' + xy[1] + '%" aria-label="' + esc(f.roles[i] + (m ? ' ' + m.name : ' empty')) + '">' +
         (m ? '<span class="token">' + esc(m.num || '?') + '</span><span class="tag">' + esc(m.name) + '</span>'
            : '<span class="token empty">+</span><span class="tag">Pick</span>') +
-        '<span class="role">' + f.roles[i] + '</span></button>';
+        '<span class="role">' + f.roles[i] + '</span>' +
+        (bk ? '<span class="second">2nd: ' + esc(bk.name) + '</span>' : '') + '</button>';
     }).join('');
 
     var bench = benchPlayers();
-    var benchHtml = bench.length ? '<div class="bench">' + bench.map(function (m) {
-      var sel = ui.sel && ui.sel.kind === 'bench' && ui.sel.id === m.id;
-      return '<button class="bench-card' + (sel ? ' sel' : '') + '" data-act="bench" data-id="' + m.id + '"><span class="num">' + esc(m.num || '?') + '</span><span class="who"><b>' + esc(m.name) + '</b><span>' + esc(posText(m)) + '</span></span></button>';
-    }).join('') + '</div>' : '<div class="empty-note">' + (S.members.length ? 'Everyone available is on the pitch.' : 'No players yet. Add your squad in Members.') + '</div>';
-
-    var hint = ui.sel ? (ui.sel.kind === 'slot' ? 'Now tap a bench player, or another position to swap.' : 'Now tap a position to put them in.') : 'Tap a position, then a bench player to swap.';
-
-    var st = starters();
-    var subsHtml = S.lineup.subs.map(function (s, i) {
-      return '<div class="sub"><span class="pill">HALF</span><span><strong>' + esc(numOf(s.on) ? '#' + numOf(s.on) + ' ' : '') + esc(nm(s.on)) + '</strong> on for <strong>' + esc(numOf(s.off) ? '#' + numOf(s.off) + ' ' : '') + esc(nm(s.off)) + '</strong></span><button class="x" data-act="delsub" data-i="' + i + '" aria-label="Remove sub">&times;</button></div>';
-    }).join('');
-    var subbedOff = S.lineup.subs.map(function (s) { return s.off; });
-    var subbedOn = S.lineup.subs.map(function (s) { return s.on; });
-    var onOpts = bench.filter(function (m) { return subbedOn.indexOf(m.id) === -1; });
-    var offOpts = st.filter(function (id) { return subbedOff.indexOf(id) === -1; });
-    var addSub = (onOpts.length && offOpts.length) ?
-      '<div class="row" style="margin-top:12px"><select data-act="subOn" aria-label="Player coming on"><option value="">On</option>' +
-      onOpts.map(function (m) { return '<option value="' + m.id + '"' + (ui.subOn === m.id ? ' selected' : '') + '>' + esc((m.num ? '#' + m.num + ' ' : '') + m.name) + '</option>'; }).join('') +
-      '</select><span class="hint">for</span><select data-act="subOff" aria-label="Player coming off"><option value="">Off</option>' +
-      offOpts.map(function (id) { return '<option value="' + id + '"' + (ui.subOff === id ? ' selected' : '') + '>' + esc((numOf(id) ? '#' + numOf(id) + ' ' : '') + nm(id)) + '</option>'; }).join('') +
-      '</select><button class="btn small primary" data-act="addsub">Add sub</button></div>' : '';
-
-    // minutes per available player
-    var half = Number(S.match.mins) || 25, total = half * (Number(S.match.halves) || 2);
-    var mins = sortedMembers().filter(function (m) { return m.in; }).map(function (m) {
-      var h1 = st.indexOf(m.id) !== -1 ? 1 : 0;
-      var h2 = (h1 && subbedOff.indexOf(m.id) === -1) || subbedOn.indexOf(m.id) !== -1 ? 1 : 0;
-      var mm = (h1 + h2) * half;
-      return '<div><span>' + esc(m.name) + '</span><span class="' + (mm < total / 2 ? 'low' : '') + '">' + mm + ' min</span></div>';
-    }).join('');
+    var panel;
+    if (ui.sel && ui.sel.kind === 'slot') {
+      var i = ui.sel.i, mode = ui.mode, cur = S.lineup.slots[i], bk = backups[i];
+      var pool = sortedMembers().filter(function (m) { return m.in && m.id !== (mode === 'starter' ? cur : bk) && (mode === 'backup' ? m.id !== cur : S.lineup.slots.indexOf(m.id) === -1); });
+      pool.sort(function (x, y) { return fitScore(y, i) - fitScore(x, i); });
+      var best = pool.filter(function (m) { return fitScore(m, i) > 0; });
+      var rest = pool.filter(function (m) { return fitScore(m, i) === 0; });
+      var tag = function (m) { var st = S.lineup.slots.indexOf(m.id); return st !== -1 ? 'starting ' + FORMS[S.lineup.formation].roles[st] : ''; };
+      panel = '<div class="panel"><div class="panel-head"><h2>Options: ' + esc(slotName(i)) + '</h2><button class="link" data-act="unsel">Done</button></div>' +
+        '<div class="seg" style="margin-bottom:14px"><button data-act="mode" data-m="starter" class="' + (mode === 'starter' ? 'on' : '') + '" style="height:44px;font-size:15px">Starter</button><button data-act="mode" data-m="backup" class="' + (mode === 'backup' ? 'on' : '') + '" style="height:44px;font-size:15px">2nd option</button></div>' +
+        '<div class="label" style="margin-bottom:8px">Best options</div>' +
+        (best.length ? '<div class="bench">' + best.map(function (m) { return card(m, tag(m)); }).join('') + '</div>' : '<div class="empty-note">Nobody lists this position.</div>') +
+        (rest.length ? '<div class="label" style="margin:16px 0 8px">Others</div><div class="bench">' + rest.map(function (m) { return card(m, tag(m)); }).join('') + '</div>' : '') +
+        '<div class="row" style="margin-top:14px">' +
+          (mode === 'starter' && cur ? '<button class="btn small" data-act="toBench">Move ' + esc(nm(cur)) + ' to bench</button>' : '') +
+          (mode === 'backup' && bk ? '<button class="btn small" data-act="clearBackup">Remove 2nd option</button>' : '') +
+        '</div></div>';
+    } else {
+      var benchHtml = bench.length ? '<div class="bench">' + bench.map(function (m) {
+        return card(m, '', ui.sel && ui.sel.kind === 'bench' && ui.sel.id === m.id);
+      }).join('') + '</div>' : '<div class="empty-note">' + (S.members.length ? 'Everyone available is on the pitch.' : 'No players yet. Add your squad in Members.') + '</div>';
+      var hint = ui.sel ? 'Now tap a position to put them in.' : 'Tap a position to see the best options.';
+      panel = '<div class="panel"><div class="panel-head"><h2>Bench (' + bench.length + ')</h2><span class="hint">' + hint + '</span></div>' + benchHtml + '</div>';
+    }
 
     return '<div class="cols">' +
       '<section class="pitch" aria-label="Pitch">' +
@@ -220,14 +242,7 @@
           '<button class="btn" data-act="clear">Clear</button>' +
           '<button class="btn" data-act="loaddef"' + (S.defaultLineup ? '' : ' disabled') + '>Load Default</button>' +
           '<button class="btn primary" data-act="savedef">Save as Default</button>' +
-        '</div></div>' +
-        '<div class="panel"><div class="panel-head"><h2>Bench (' + bench.length + ')</h2><span class="hint">' + hint + '</span></div>' + benchHtml +
-          (ui.sel && ui.sel.kind === 'slot' && S.lineup.slots[ui.sel.i] ? '<div style="margin-top:12px"><button class="btn small" data-act="toBench">Move to bench</button></div>' : '') + '</div>' +
-        '<div class="panel"><div class="panel-head"><h2>Sub plan</h2><span class="hint">Swaps at half time</span></div>' +
-          '<div class="subs">' + (subsHtml || '<div class="empty-note">No subs planned yet.</div>') + '</div>' + addSub + '</div>' +
-        '<div class="panel"><div class="panel-head"><h2>Minutes</h2><span class="hint">' + S.match.halves + ' x ' + half + ' min</span></div>' +
-          (mins ? '<div class="mins">' + mins + '</div>' : '<div class="empty-note">Add players to see minutes.</div>') +
-          '</div>' +
+        '</div></div>' + panel +
       '</section></div>';
   }
 
@@ -239,10 +254,9 @@
     cleanSubs();
   }
   function cleanSubs() {
-    var on = S.lineup.slots;
-    S.lineup.subs = S.lineup.subs.filter(function (s) {
-      var a = member(s.on), b = member(s.off);
-      return a && b && a.in && b.in && on.indexOf(s.off) !== -1 && on.indexOf(s.on) === -1;
+    S.lineup.backups = S.lineup.backups.map(function (id, i) {
+      var m = id && member(id);
+      return m && m.in && S.lineup.slots[i] !== id ? id : null;
     });
   }
 
@@ -462,32 +476,34 @@
       case 'slot': {
         var i = Number(d.i);
         if (ui.sel && ui.sel.kind === 'bench') { assign(i, ui.sel.id); ui.sel = null; save(); }
-        else if (ui.sel && ui.sel.kind === 'slot' && ui.sel.i !== i) {
-          var s = S.lineup.slots, t = s[i]; s[i] = s[ui.sel.i]; s[ui.sel.i] = t; ui.sel = null; save();
-        } else if (ui.sel && ui.sel.kind === 'slot') ui.sel = null;
-        else ui.sel = { kind: 'slot', i: i };
+        else if (ui.sel && ui.sel.kind === 'slot' && ui.sel.i === i) ui.sel = null;
+        else { ui.sel = { kind: 'slot', i: i }; ui.mode = 'starter'; }
         render(); break;
       }
       case 'bench':
-        if (ui.sel && ui.sel.kind === 'slot') { assign(ui.sel.i, d.id); ui.sel = null; save(); }
+        if (ui.sel && ui.sel.kind === 'slot') {
+          if (ui.mode === 'backup') { S.lineup.backups[ui.sel.i] = d.id; }
+          else { assign(ui.sel.i, d.id); }
+          cleanSubs(); save();
+        }
         else if (ui.sel && ui.sel.kind === 'bench' && ui.sel.id === d.id) ui.sel = null;
         else ui.sel = { kind: 'bench', id: d.id };
         render(); break;
-      case 'toBench': S.lineup.slots[ui.sel.i] = null; ui.sel = null; cleanSubs(); save(); render(); break;
+      case 'mode': ui.mode = d.m; render(); break;
+      case 'unsel': ui.sel = null; render(); break;
+      case 'clearBackup': S.lineup.backups[ui.sel.i] = null; save(); render(); break;
+      case 'toBench': S.lineup.slots[ui.sel.i] = null; cleanSubs(); save(); render(); break;
       case 'savedef': S.defaultLineup = clone(S.lineup); save(); toast('Saved as Default'); render(); break;
       case 'loaddef':
         if (S.defaultLineup) {
           S.lineup = clone(S.defaultLineup);
+          if (!Array.isArray(S.lineup.backups)) S.lineup.backups = [null, null, null, null, null, null, null];
+          delete S.lineup.subs;
           S.lineup.slots = S.lineup.slots.map(function (id) { var m = id && member(id); return m && m.in ? id : null; });
           cleanSubs(); ui.sel = null; save(); toast('Default loaded'); render();
         }
         break;
-      case 'clear': S.lineup.slots = [null, null, null, null, null, null, null]; S.lineup.subs = []; ui.sel = null; save(); render(); break;
-      case 'addsub':
-        if (ui.subOn && ui.subOff) { S.lineup.subs.push({ half: 2, on: ui.subOn, off: ui.subOff }); ui.subOn = ''; ui.subOff = ''; save(); render(); }
-        else toast('Pick who comes on and who comes off');
-        break;
-      case 'delsub': S.lineup.subs.splice(Number(d.i), 1); save(); render(); break;
+      case 'clear': S.lineup.slots = [null, null, null, null, null, null, null]; S.lineup.backups = [null, null, null, null, null, null, null]; ui.sel = null; save(); render(); break;
 
       // members
       case 'setin': case 'setout': {
@@ -571,8 +587,6 @@
 
   document.getElementById('app').addEventListener('change', function (e) {
     var act = e.target.getAttribute('data-act');
-    if (act === 'subOn') ui.subOn = e.target.value;
-    if (act === 'subOff') ui.subOff = e.target.value;
   });
   document.getElementById('app').addEventListener('input', function (e) {
     var act = e.target.getAttribute('data-act');
