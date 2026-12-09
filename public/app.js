@@ -3,11 +3,11 @@
   'use strict';
 
   // ---------- constants ----------
-  var POS = ['GK', 'LCB', 'CB', 'RCB', 'CDM', 'LM', 'LCM', 'RCM', 'RM', 'CF'];
-  var OLD_POS = { GK: ['GK'], DEF: ['LCB', 'RCB'], MID: ['CDM'], WIDE: ['LM', 'RM'], FWD: ['CF'] };
+  var POS = ['GK', 'LCB', 'CB', 'RCB', 'CDM', 'LM', 'RM', 'CF'];
+  var OLD_POS = { GK: ['GK'], DEF: ['LCB', 'RCB'], MID: ['CDM'], WIDE: ['LM', 'RM'], FWD: ['CF'], LCM: ['CDM'], RCM: ['CDM'] };
   var FORMS = {
     '231': { label: '2-3-1', roles: ['GK', 'LCB', 'RCB', 'LM', 'CDM', 'RM', 'CF'], xy: [[50, 88], [30, 68], [70, 68], [17, 44], [50, 47], [83, 44], [50, 17]] },
-    '321': { label: '3-2-1', roles: ['GK', 'LCB', 'CB', 'RCB', 'LCM', 'RCM', 'CF'], xy: [[50, 88], [18, 67], [50, 70], [82, 67], [32, 44], [68, 44], [50, 17]] }
+    '321': { label: '3-2-1', roles: ['GK', 'LCB', 'CB', 'RCB', 'CDM', 'CDM', 'CF'], xy: [[50, 88], [18, 67], [50, 70], [82, 67], [32, 44], [68, 44], [50, 17]] }
   };
   var PLAY_TYPES = [['longthrow', 'Long Throw'], ['buildup', 'Build Up'], ['defense', 'Defense'], ['longkick', 'Long Kick']];
   var MOVE_MS = 1400;
@@ -202,9 +202,28 @@
 
   // ---------- lineup ----------
   // Preferred positions are listed in order: first pick ranks highest.
-  function fitScore(m, i) {
-    var role = FORMS[S.lineup.formation].roles[i], rank = (m.positions || []).indexOf(role);
+  function fitScore(m, i, form) {
+    var role = FORMS[form || S.lineup.formation].roles[i], rank = (m.positions || []).indexOf(role);
     return rank === -1 ? 0 : 10 - rank;
+  }
+  // Put the current starters into the spots that suit them best for a formation.
+  function arrange(form) {
+    var ids = S.lineup.slots.filter(function (id) { return id && member(id); });
+    var bestScore = -1, best = null, used = [], cur = [null, null, null, null, null, null, null];
+    function go(k, score) {
+      if (k === ids.length) { if (score > bestScore) { bestScore = score; best = cur.slice(); } return; }
+      for (var i = 0; i < 7; i++) {
+        if (used[i]) continue;
+        used[i] = true; cur[i] = ids[k];
+        go(k + 1, score + fitScore(member(ids[k]), i, form));
+        used[i] = false; cur[i] = null;
+      }
+    }
+    go(0, 0);
+    var oldSlots = S.lineup.slots, oldBk = S.lineup.backups;
+    S.lineup.slots = best || cur;
+    // keep each 2nd option with the player it was backing up
+    S.lineup.backups = S.lineup.slots.map(function (id) { var j = oldSlots.indexOf(id); return id && j !== -1 ? oldBk[j] : null; });
   }
   function slotName(i) { return FORMS[S.lineup.formation].roles[i]; }
   function card(m, extra, sel) {
@@ -525,7 +544,7 @@
     var d = el.dataset;
     switch (act) {
       // lineup
-      case 'form': S.lineup.formation = d.f; save(); render(); break;
+      case 'form': if (S.lineup.formation !== d.f) { arrange(d.f); S.lineup.formation = d.f; cleanSubs(); save(); } render(); break;
       case 'slot': {
         var i = Number(d.i);
         if (ui.sel && ui.sel.kind === 'bench') { assign(i, ui.sel.id); ui.sel = null; save(); }
