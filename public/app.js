@@ -26,12 +26,13 @@
         ]
       },
       buildup: {
-        title: 'Play out the left, switch', note: 'Short from the GK, switch to the right.',
+        title: 'Go wide, get close, switch', note: 'Defenders split really wide. After the first pass, get close. Aim to switch to a winger.',
         steps: [
-          st('GK rolls it to Ben on the left.', [[4, 34], [20, 15], [20, 53], [40, 10], [36, 34], [40, 58], [70, 34]], [5, 34]),
-          st('Ben plays into Eli, who checks short.', [[4, 34], [22, 15], [20, 53], [42, 10], [30, 30], [42, 58], [70, 34]], [22, 16]),
-          st('Eli switches play out to Gabe on the right.', [[4, 34], [24, 18], [22, 50], [46, 12], [31, 31], [48, 60], [72, 32]], [31, 31]),
-          st('Gabe drives forward, Finn and Dev attack the box.', [[6, 34], [30, 20], [28, 48], [70, 16], [44, 34], [64, 58], [84, 38]], [63, 58])
+          st('GK has it. Ben and Chris split out really wide.', [[4, 34], [14, 9], [14, 59], [40, 8], [28, 34], [42, 60], [62, 34]], [5, 34]),
+          st('GK plays out to Ben. Now get close: Eli and Dev come short.', [[4, 34], [16, 10], [14, 58], [30, 10], [25, 20], [44, 60], [56, 28]], [16, 10]),
+          st('Quick pass inside to Eli. Gabe holds the far touchline.', [[6, 34], [20, 11], [22, 56], [34, 10], [24, 18], [48, 60], [58, 32]], [24, 18]),
+          st('Eli switches the play to Gabe, the winger out wide.', [[8, 34], [24, 10], [28, 54], [44, 12], [28, 24], [52, 59], [64, 38]], [52, 59]),
+          st('Gabe attacks the space. Finn and Dev get in the box.', [[10, 34], [30, 14], [36, 52], [70, 16], [40, 32], [70, 58], [82, 38]], [70, 58])
         ]
       },
       defense: {
@@ -55,7 +56,7 @@
 
   function freshState() {
     return {
-      v: 1,
+      v: 1, seedV: 2,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -80,6 +81,7 @@
     if (!d || typeof d !== 'object') return base;
     var out = Object.assign(base, d);
     out.plays = Object.assign(seedPlays(), d.plays || {});
+    if ((d.seedV || 1) < 2) { out.plays.buildup = seedPlays().buildup; out.seedV = 2; }
     if (!out.lineup || !Array.isArray(out.lineup.slots)) out.lineup = base.lineup;
     if (!Array.isArray(out.lineup.backups) || out.lineup.backups.length !== 7) out.lineup.backups = [null, null, null, null, null, null, null];
     delete out.lineup.subs;
@@ -316,9 +318,9 @@
     return '<div class="tlayout">' +
         '<div class="boardbox">' +
           '<svg class="tpitch" id="board" viewBox="0 0 105 68" role="img" aria-label="' + esc(p.title) + ' play"></svg>' +
-          '<div class="overlay">' +
+          '<div class="controls">' +
             '<button class="btn solid" data-act="playpause">' + (a.playing ? 'Pause' : (last ? 'Replay' : 'Play')) + '</button>' +
-            '<button class="btn ghost" data-act="restart">Restart</button>' +
+            '<button class="btn" data-act="restart">Restart</button>' +
             '<span class="stepcount">Step ' + (a.from + 1) + ' of ' + p.steps.length + '</span>' +
           '</div>' +
         '</div>' +
