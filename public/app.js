@@ -219,7 +219,7 @@
     return r;
   }
   function card(m, extra, sel) {
-    return '<button class="bench-card' + (sel ? ' sel' : '') + '" data-act="bench" data-id="' + m.id + '"><span class="num">' + esc(m.num || '?') + '</span><span class="who"><b>' + esc(m.name) + '</b><span>' + esc(posText(m)) + (m.foot === 'L' ? '  |  Left foot' : m.foot === 'B' ? '  |  Both feet' : '') + (extra ? '  |  ' + extra : '') + '</span></span></button>';
+    return '<button class="bench-card' + (sel ? ' sel' : '') + '" data-act="bench" data-id="' + m.id + '"><span class="num">' + esc(m.num || '?') + '</span><span class="who"><b>' + esc(m.name) + '</b><span>' + esc(posText(m)) + (extra ? '  |  ' + extra : '') + '</span></span></button>';
   }
 
   function lineupView() {
