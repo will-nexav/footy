@@ -44,12 +44,12 @@
     var ltIn = [[18, 34], [95, 33], [84, 60], [95, 18], [85, 31], [92, 52], [97, 41]];
     return {
       longthrow: {
-        title: 'The Rory Delap', note: 'Long throw into the box from the right. CF inside near the goalie, RCB runs in, CDM on the rebound, LM cleans up the back post. LCB stays back.',
+        title: 'The Rory Delap', note: 'RM throws from off the pitch with a run up. Long throw into the box. CF inside near the goalie, RCB runs in, CDM on the rebound, LM cleans up the back post. LCB stays back.',
         steps: [
-          st('RM takes the throw on the right. CF is inside the box near the goalie, RCB starts outside, CDM at the edge, LM wide at the back post. LCB stays back.', [[16, 34], [50, 34], [82, 44], [92, 10], [84, 30], [84, 61], [99, 36]], [85, 64]),
-          st('Long throw into the box. RCB runs in to attack it, CF battles near the goalie.', [[18, 34], [52, 34], [93, 41], [95, 16], [85, 31], [84, 60], [99, 35]], [94, 38]),
-          st('Ball runs through to the back post: LM comes in and cleans it up.', [[18, 34], [52, 34], [95, 40], [99, 23], [86, 31], [84, 58], [99, 34]], [100, 24]),
-          st('Cleared or blocked: CDM is at the edge for the rebound.', [[18, 34], [52, 34], [95, 40], [99, 24], [86, 31], [84, 58], [99, 34]], [87, 30])
+          st('RM sets up off the pitch with a run up. CF is inside the box near the goalie, RCB starts outside, CDM at the edge, LM wide at the back post. LCB stays back.', [[16, 34], [50, 34], [82, 44], [92, 10], [84, 30], [75, 69.8], [99, 36]], [76, 69.8]),
+          st('RM runs up and launches it into the box. RCB runs in to attack it, CF battles near the goalie.', [[18, 34], [52, 34], [93, 41], [95, 16], [85, 31], [84, 69.2], [99, 35]], [94, 38]),
+          st('Ball runs through to the back post: LM comes in and cleans it up.', [[18, 34], [52, 34], [95, 40], [99, 23], [86, 31], [84, 64], [99, 34]], [100, 24]),
+          st('Cleared or blocked: CDM is at the edge for the rebound.', [[18, 34], [52, 34], [95, 40], [99, 24], [86, 31], [84, 62], [99, 34]], [87, 30])
         ]
       },
       buildup: { title: 'Build up via CDM', note: 'Go wide. On the pass to a CB, make a triangle (CB, wide man, CDM in the pocket) and aim to switch.', steps: viaCdm },
@@ -106,7 +106,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 15,
+      v: 1, seedV: 16,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -143,6 +143,7 @@
     if ((out.seedV || 1) < 13) { out.plays.longthrow = seedPlays().longthrow; delete out.plays.longthrowX; out.seedV = 13; }
     if ((out.seedV || 1) < 14) { var s14 = seedPlays(); ['buildup', 'buildupGK', 'buildupR', 'defense'].forEach(function (k) { out.plays[k] = s14[k]; }); out.seedV = 14; }
     if ((out.seedV || 1) < 15) { var s15 = seedPlays(); ['buildup', 'buildupGK', 'buildupR', 'defense'].forEach(function (k) { out.plays[k] = s15[k]; }); out.seedV = 15; }
+    if ((out.seedV || 1) < 16) { out.plays.longthrow = seedPlays().longthrow; out.seedV = 16; }
     if (!out.lineup || !Array.isArray(out.lineup.slots)) out.lineup = base.lineup;
     if (!Array.isArray(out.lineup.backups) || out.lineup.backups.length !== 7) out.lineup.backups = [null, null, null, null, null, null, null];
     delete out.lineup.subs;
@@ -428,7 +429,7 @@
     var last = a.from >= p.steps.length - 1 && !a.playing;
     return '<div class="tlayout">' +
         '<div class="boardbox">' +
-          '<svg class="tpitch" id="board" viewBox="0 0 105 68" role="img" aria-label="' + esc(p.title) + ' play"></svg>' +
+          '<svg class="tpitch" id="board" viewBox="0 -3 105 76" role="img" aria-label="' + esc(p.title) + ' play"></svg>' +
           '<div class="controls">' +
             '<button class="btn solid" data-act="playpause">' + (a.playing ? 'Pause' : (last ? 'Replay' : 'Play')) + '</button>' +
             '<button class="btn" data-act="restart">Restart</button>' +
@@ -460,6 +461,7 @@
     var p = play();
     var html = '<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#B8F25C"></path></marker>' +
       '<marker id="aw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#FFFFFF"></path></marker></defs>';
+    html += '<rect x="0" y="-3" width="105" height="76" fill="#185633"></rect>';
     for (var k = 0; k < 10; k++) html += '<rect x="' + (k * 10.5) + '" y="0" width="10.5" height="68" fill="' + (k % 2 ? '#237545' : '#1F6B3F') + '"></rect>';
     var L = 'fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="0.35"';
     html += '<rect x="1.5" y="1.5" width="102" height="65" ' + L + '></rect>' +
@@ -584,7 +586,7 @@
     if (!drag) return;
     var pt = drag.svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
     var loc = pt.matrixTransform(drag.svg.getScreenCTM().inverse());
-    var x = Math.max(1, Math.min(104, loc.x)), y = Math.max(1, Math.min(67, loc.y));
+    var x = Math.max(1, Math.min(104, loc.x)), y = Math.max(-1.5, Math.min(71, loc.y));
     var s = play().steps[ui.anim.from];
     var r = [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
     if (drag.k === 'ball') s.ball = r;

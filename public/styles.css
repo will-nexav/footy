@@ -107,7 +107,7 @@ select, input[type=text], input[type=number] { height: 46px; border-radius: 10px
 .draft { display: inline-block; background: #2C3D34; color: var(--orange); font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px; margin-left: 8px; vertical-align: middle; }
 
 .tlayout { display: flex; gap: 20px; align-items: flex-start; }
-.boardbox { position: relative; flex: none; width: min(calc(100% - 300px), calc((100dvh - var(--chrome) - 64px) * 105 / 68)); }
+.boardbox { position: relative; flex: none; width: min(calc(100% - 300px), calc((100dvh - var(--chrome) - 64px) * 105 / 76)); }
 .controls { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .overlay { position: absolute; left: 12px; bottom: 12px; display: flex; align-items: center; gap: 8px; background: rgba(14,21,18,0.72); padding: 6px; border-radius: 12px; }
 .btn.ghost { border-color: rgba(255,255,255,0.35); }
