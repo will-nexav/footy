@@ -131,10 +131,11 @@ select, input[type=text], input[type=number] { height: 46px; border-radius: 10px
   .tlayout { flex-direction: column; }
   .boardbox { width: 100%; }
   .top { padding: 0 14px; }
-  .meta { display: none; }
+  .meta { font-size: 15px; min-width: 0; }
   main { padding: 16px 14px; }
 }
 @media (max-width: 560px) {
+  .meta { display: none; }
   .tabs button { padding: 10px 12px; }
   .table-head, .mrow { grid-template-columns: 40px 1fr 80px 112px; }
   .bench { grid-template-columns: 1fr; }
