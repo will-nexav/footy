@@ -150,3 +150,10 @@ select, input[type=text], input[type=number] { height: 46px; border-radius: 10px
 .seg3 button { flex: 1; height: 44px; border-radius: 8px; border: 1px solid var(--line2); background: transparent; color: var(--text); font-weight: 600; }
 .seg3 button.on { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 700; }
 .pos4 sup { font-size: 10px; margin-left: 2px; }
+
+/* Web: wide pitch, attacking right, fills the space */
+.pitch.wide { height: auto; min-height: 0; max-height: none; aspect-ratio: 714 / 480; width: min(calc(100vw - 56px - 28px - 420px), calc((100dvh - var(--chrome)) * 714 / 480)); background: repeating-linear-gradient(90deg, var(--grass1) 0 10%, var(--grass2) 10% 20%); }
+.pitch.wide .token { width: 68px; height: 68px; font-size: 26px; }
+.pitch.wide .tag { font-size: 15px; max-width: 140px; }
+.pitch.wide .role { font-size: 12px; }
+.pitch.wide + .side { min-width: 400px; }
