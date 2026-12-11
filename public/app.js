@@ -74,13 +74,13 @@
         ])
       },
       defense: {
-        title: 'Man to man', note: 'Everyone has a man. Stay goal side, no press until they cross halfway. Pass runners off with a call.',
-        pairs: [[6, 1], [2, 6], [3, 2], [4, 3], [5, 4], [1, 5]],
+        title: 'Man to man', note: 'They play 2 CBs. Everyone has a man and stays goal side, RCB is the spare. No press until they cross halfway. Pass runners off with a call.',
+        pairs: [[6, 1], [3, 3], [4, 4], [5, 5], [1, 6]],
         steps: [
-          st('Man to man. Everyone picks up their man and stays goal side.', [[4, 34], [27, 30], [36, 46], [47, 12], [51, 31], [47, 56], [71, 34]], [77, 34], [[101, 34], [79, 34], [54, 12], [58, 30], [54, 56], [34, 30], [42, 44]]),
-          st('Their wide man runs deep. LM tracks him, staying goal side.', [[4, 34], [27, 30], [36, 46], [31, 14], [52, 31], [47, 56], [69, 34]], [58, 32], [[101, 34], [76, 34], [37, 10], [59, 31], [54, 56], [34, 30], [42, 44]]),
-          st('LM tells the LCB "yours". LCB takes the runner, LM swaps onto the striker dropping in.', [[4, 34], [21, 13], [36, 46], [39, 28], [52, 31], [47, 56], [69, 34]], [58, 32], [[101, 34], [76, 34], [26, 9], [59, 31], [54, 56], [45, 26], [42, 44]], [[1, 2], [3, 5]]),
-          st('Ball crosses halfway: press your man. CDM steps to the ball.', [[4, 33], [22, 13], [38, 44], [43, 24], [47, 30], [48, 54], [66, 34]], [51, 30], [[101, 34], [74, 34], [26, 10], [51, 30], [52, 55], [46, 25], [43, 45]], [[1, 2], [3, 5]])
+          st('Man to man vs their 2 CBs. CF on the CB with the ball, everyone on their man, RCB is the spare covering.', [[4, 34], [27, 30], [33, 42], [47, 12], [51, 31], [47, 56], [71, 29]], [77, 26], [[101, 34], [79, 26], [79, 44], [54, 12], [58, 30], [54, 56], [34, 30]]),
+          st('Their wide man runs deep. LM tracks him, staying goal side.', [[4, 34], [27, 30], [33, 41], [31, 14], [52, 31], [47, 56], [69, 30]], [58, 32], [[101, 34], [77, 26], [77, 44], [37, 10], [59, 31], [54, 56], [34, 30]]),
+          st('LM tells the LCB "yours". LCB takes the runner, LM swaps onto the striker dropping in, RCB covers the middle.', [[4, 34], [21, 13], [30, 34], [39, 28], [52, 31], [47, 56], [69, 30]], [58, 32], [[101, 34], [77, 26], [77, 44], [26, 9], [59, 31], [54, 56], [45, 26]], [[1, 3], [3, 6]]),
+          st('Ball crosses halfway: press your man. CDM steps to the ball.', [[4, 33], [21, 13], [30, 34], [42, 23], [47, 30], [48, 54], [66, 30]], [51, 30], [[101, 34], [74, 26], [74, 44], [26, 10], [51, 30], [52, 55], [46, 25]], [[1, 3], [3, 6]])
         ]
       },
       longkick: {
@@ -106,7 +106,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 16,
+      v: 1, seedV: 17,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -144,6 +144,7 @@
     if ((out.seedV || 1) < 14) { var s14 = seedPlays(); ['buildup', 'buildupGK', 'buildupR', 'defense'].forEach(function (k) { out.plays[k] = s14[k]; }); out.seedV = 14; }
     if ((out.seedV || 1) < 15) { var s15 = seedPlays(); ['buildup', 'buildupGK', 'buildupR', 'defense'].forEach(function (k) { out.plays[k] = s15[k]; }); out.seedV = 15; }
     if ((out.seedV || 1) < 16) { out.plays.longthrow = seedPlays().longthrow; out.seedV = 16; }
+    if ((out.seedV || 1) < 17) { out.plays.defense = seedPlays().defense; out.seedV = 17; }
     if (!out.lineup || !Array.isArray(out.lineup.slots)) out.lineup = base.lineup;
     if (!Array.isArray(out.lineup.backups) || out.lineup.backups.length !== 7) out.lineup.backups = [null, null, null, null, null, null, null];
     delete out.lineup.subs;
