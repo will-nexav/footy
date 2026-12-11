@@ -10,7 +10,7 @@
     '321': { label: '3-2-1', roles: ['GK', 'LCB', 'CB', 'RCB', 'CDM', 'CDM', 'CF'], xy: [[50, 88], [18, 67], [50, 70], [82, 67], [32, 44], [68, 44], [50, 17]] }
   };
   var PLAY_TYPES = [['longthrow', 'Long Throw'], ['buildup', 'Build Up'], ['defense', 'Defense'], ['longkick', 'Long Kick']];
-  var VARIANTS = { buildup: [['buildup', 'Via CDM'], ['buildupGK', 'Via GK'], ['buildupR', 'Mirror']], longkick: [['longkick', 'Flick on'], ['longkickL', 'Lay off']] };
+  var VARIANTS = { longthrow: [['longthrow', 'Shoot'], ['longthrowX', 'Across']], buildup: [['buildup', 'Via CDM'], ['buildupGK', 'Via GK'], ['buildupR', 'Mirror']], longkick: [['longkick', 'Flick on'], ['longkickL', 'Lay off']] };
   var BOARD_ROLES = ['GK', 'LCB', 'RCB', 'LM', 'CDM', 'RM', 'CF'];
   function baseOf(t) { for (var k in VARIANTS) { if (VARIANTS[k].some(function (v) { return v[0] === t; })) return k; } return t; }
   var MOVE_MS = 1400;
@@ -40,14 +40,23 @@
       st('CDM turns and plays it wide to the RCB on the far side.', [[6, 34], [18, 10], [20, 58], [64, 7], [32, 30], [50, 60], [66, 34]], [20, 58], [[101, 34], [66, 26], [68, 44], [34, 18], [38, 32], [44, 46], [26, 28]]),
       st('RCB plays into the RM in space. CF and LM attack.', [[8, 34], [22, 12], [26, 56], [70, 10], [36, 32], [52, 60], [70, 40]], [52, 60], [[101, 34], [64, 30], [64, 48], [36, 21], [41, 37], [46, 54], [30, 30]])
     ];
+    var ltStart = [[16, 34], [94, 30], [84, 61], [92, 12], [84, 30], [80, 52], [96, 44]];
+    var ltIn = [[18, 34], [95, 33], [84, 60], [95, 18], [85, 31], [92, 52], [97, 41]];
     return {
       longthrow: {
-        title: 'The Rory Delap', note: 'RM throws from the right. Aim for the center of the box. GK steps up.',
+        title: 'The Rory Delap: shoot', note: 'Long throw from the right. Aim to play the RM in. RM shoots, CF and LM follow in.',
         steps: [
-          st('RM takes the throw. LCB holds in the box, RCB starts outside it, CF in front at the near post, CDM at the edge. GK steps up.', [[16, 34], [95, 38], [80, 44], [92, 12], [84, 30], [84, 61], [98, 46]], [85, 64]),
-          st('Throw aimed at the center of the box. LCB attacks it, RCB runs in.', [[18, 34], [94, 36], [90, 40], [95, 18], [84, 31], [84, 60], [98, 46]], [93, 35]),
-          st('LM comes in from wide to clean up at the back post.', [[18, 34], [95, 35], [93, 41], [99, 25], [85, 31], [84, 58], [98, 45]], [99, 26]),
-          st('Loose ball comes out: CDM at the edge takes the long shot.', [[18, 34], [95, 35], [93, 41], [99, 25], [85, 31], [84, 58], [98, 45]], [85, 31])
+          st('RCB takes the throw on the right. RM ready to run in, LCB in the box, CF near post, LM wide at the back post, CDM at the edge. GK steps up.', ltStart, [85, 64]),
+          st('Throw played into the RM running into the box.', ltIn, [92, 52]),
+          st('Option 1: RM shoots. CF and LM follow in for the rebound.', [[18, 34], [95, 36], [84, 58], [97, 24], [86, 31], [93, 51], [98, 39]], [104, 36])
+        ]
+      },
+      longthrowX: {
+        title: 'The Rory Delap: across', note: 'Long throw from the right. Aim to play the RM in. RM cuts it across, CF or LM finishes.',
+        steps: [
+          st('RCB takes the throw on the right. RM ready to run in, LCB in the box, CF near post, LM wide at the back post, CDM at the edge. GK steps up.', ltStart, [85, 64]),
+          st('Throw played into the RM running into the box.', ltIn, [92, 52]),
+          st('Option 2: RM goes across the box. CF or LM finishes.', [[18, 34], [92, 29], [84, 58], [99, 23], [86, 33], [94, 50], [97, 40]], [99, 24])
         ]
       },
       buildup: { title: 'Build up via CDM', note: 'Go wide. CDM stays in the pocket as an option, ready to turn or play wide. LM goes wide and long.', steps: viaCdm },
@@ -103,7 +112,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 11,
+      v: 1, seedV: 12,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -136,6 +145,7 @@
     if ((out.seedV || 1) < 9) { out.plays.longthrow = seedPlays().longthrow; out.seedV = 9; }
     if ((out.seedV || 1) < 10) { out.plays = seedPlays(); out.seedV = 10; }
     if ((out.seedV || 1) < 11) { var sb = seedPlays(); ['buildup', 'buildupGK', 'buildupR'].forEach(function (k) { out.plays[k] = sb[k]; }); out.seedV = 11; }
+    if ((out.seedV || 1) < 12) { var sl = seedPlays(); out.plays.longthrow = sl.longthrow; out.plays.longthrowX = sl.longthrowX; out.seedV = 12; }
     if (!out.lineup || !Array.isArray(out.lineup.slots)) out.lineup = base.lineup;
     if (!Array.isArray(out.lineup.backups) || out.lineup.backups.length !== 7) out.lineup.backups = [null, null, null, null, null, null, null];
     delete out.lineup.subs;
@@ -226,7 +236,7 @@
     stopLoop();
     document.body.classList.toggle('full', ui.full);
     Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.tab === ui.tab); });
-    document.getElementById('meta').textContent = '7v7  |  ' + S.match.halves + ' x ' + S.match.mins + ' min';
+    document.getElementById('meta').textContent = 'Here We Go FC';
     var app = document.getElementById('app');
     if (ui.tab === 'lineup') app.innerHTML = lineupView();
     else if (ui.tab === 'members') app.innerHTML = membersView();
