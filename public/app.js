@@ -16,7 +16,7 @@
   var MOVE_MS = 1400;
   var HOLD_MS = 700;
 
-  function st(text, pos, ball, opp) { var o = { text: text, pos: pos, ball: ball }; if (opp) o.opp = opp; return o; }
+  function st(text, pos, ball, opp, swaps) { var o = { text: text, pos: pos, ball: ball }; if (opp) o.opp = opp; if (swaps) o.swaps = swaps; return o; }
   // Player order on the tactics board matches lineup slot order: GK, back line, midfield, forward.
   function mirrorSteps(steps, texts) {
     var m = function (q) { return [q[0], 68 - q[1]]; };
@@ -31,12 +31,12 @@
   function seedPlays() {
     var o0 = [[101, 34], [78, 22], [78, 46], [54, 14], [52, 34], [54, 54], [36, 34]];
     var start = [[4, 34], [14, 7], [14, 61], [40, 8], [30, 34], [44, 60], [62, 34]];
-    var toLcb = [[4, 34], [14, 8], [14, 60], [60, 6], [30, 32], [46, 60], [64, 32]];
-    var oPress = [[101, 34], [70, 22], [70, 44], [30, 14], [44, 30], [50, 50], [22, 18]];
+    var toLcb = [[4, 34], [14, 9], [14, 60], [32, 6], [27, 22], [46, 60], [62, 32]];
+    var oPress = [[101, 34], [70, 22], [70, 44], [38, 14], [44, 30], [50, 50], [22, 11]];
     var viaCdm = [
       st('GK has it. Both CBs go wide.', start, [5, 34], o0),
-      st('GK to LCB. LM goes wide and long. CDM stays in the pocket as an option, ready to turn or play wide.', toLcb, [14, 8], oPress),
-      st('LCB plays into the CDM in the pocket. CDM is set to turn or play it wide.', [[4, 34], [16, 9], [16, 59], [62, 6], [30, 32], [48, 60], [64, 32]], [30, 32], [[101, 34], [70, 22], [70, 44], [32, 16], [40, 30], [48, 48], [20, 22]]),
+      st('GK to LCB. Make a triangle: LM wide, CDM in the pocket, ready to turn or play wide. Look to switch.', toLcb, [14, 8], oPress),
+      st('LCB plays into the CDM. LM goes wide and long. CDM is set to turn and switch it.', [[4, 34], [16, 9], [16, 59], [62, 6], [30, 32], [48, 60], [64, 32]], [30, 32], [[101, 34], [70, 22], [70, 44], [32, 16], [40, 30], [48, 48], [20, 22]]),
       st('CDM turns and plays it wide to the RCB on the far side.', [[6, 34], [18, 10], [20, 58], [64, 7], [32, 30], [50, 60], [66, 34]], [20, 58], [[101, 34], [66, 26], [68, 44], [34, 18], [38, 32], [44, 46], [26, 28]]),
       st('RCB plays into the RM in space. CF and LM attack.', [[8, 34], [22, 12], [26, 56], [70, 10], [36, 32], [52, 60], [70, 40]], [52, 60], [[101, 34], [64, 30], [64, 48], [36, 21], [41, 37], [46, 54], [30, 30]])
     ];
@@ -52,13 +52,13 @@
           st('Cleared or blocked: CDM is at the edge for the rebound.', [[18, 34], [52, 34], [95, 40], [99, 24], [86, 31], [84, 58], [99, 34]], [87, 30])
         ]
       },
-      buildup: { title: 'Build up via CDM', note: 'Go wide. CDM stays in the pocket as an option, ready to turn or play wide. LM goes wide and long.', steps: viaCdm },
+      buildup: { title: 'Build up via CDM', note: 'Go wide. On the pass to a CB, make a triangle (CB, wide man, CDM in the pocket) and aim to switch.', steps: viaCdm },
       buildupGK: {
         title: 'Build up via GK', note: 'If the CDM is covered, go back to the GK and switch it.',
         steps: [
           st('GK has it. Both CBs go wide.', start, [5, 34], o0),
-          st('GK to LCB. LM goes wide and long. CDM stays in the pocket as an option, ready to turn or play wide.', toLcb, [14, 8], oPress),
-          st('CDM is covered. LCB plays it back to the GK.', [[4, 34], [16, 9], [16, 59], [62, 6], [30, 32], [48, 60], [64, 32]], [5, 34], [[101, 34], [70, 22], [70, 44], [28, 16], [34, 30], [48, 48], [20, 22]]),
+          st('GK to LCB. Make a triangle: LM wide, CDM in the pocket, ready to turn or play wide. Look to switch.', toLcb, [14, 8], oPress),
+          st('CDM is covered. LCB plays it back to the GK to switch.', [[4, 34], [16, 9], [16, 59], [40, 6], [28, 24], [48, 60], [64, 32]], [5, 34], [[101, 34], [70, 22], [70, 44], [28, 16], [34, 30], [48, 48], [20, 22]]),
           st('GK switches it to the RCB, out wide.', [[6, 34], [18, 10], [16, 58], [64, 7], [32, 32], [50, 60], [66, 34]], [16, 58], [[101, 34], [68, 26], [68, 44], [30, 18], [34, 30], [44, 46], [14, 30]]),
           st('RCB plays into the RM in space. CF and LM attack.', [[8, 34], [22, 12], [22, 56], [70, 10], [36, 32], [52, 60], [70, 40]], [52, 60], [[101, 34], [64, 30], [64, 48], [36, 21], [40, 36], [46, 54], [22, 34]])
         ]
@@ -67,19 +67,20 @@
         title: 'Build up via CDM (mirror)', note: 'Same idea, starting on the right.',
         steps: mirrorSteps(viaCdm, [
           'GK has it. Both CBs go wide.',
-          'GK to RCB. RM goes wide and long. CDM stays in the pocket as an option, ready to turn or play wide.',
-          'RCB plays into the CDM in the pocket. CDM is set to turn or play it wide.',
+          'GK to RCB. Make a triangle: RM wide, CDM in the pocket, ready to turn or play wide. Look to switch.',
+          'RCB plays into the CDM. RM goes wide and long. CDM is set to turn and switch it.',
           'CDM turns and plays it wide to the LCB on the far side.',
           'LCB plays into the LM in space. CF and RM attack.'
         ])
       },
       defense: {
-        title: 'Track and pass it off', note: 'One shape. Follow your man, no press until they cross halfway.',
+        title: 'Man to man', note: 'Everyone has a man. Stay goal side, no press until they cross halfway. Pass runners off with a call.',
+        pairs: [[6, 1], [2, 6], [3, 2], [4, 3], [5, 4], [1, 5]],
         steps: [
-          st('Shape. Everyone tracks their man. No press until they cross halfway.', [[4, 34], [18, 22], [18, 46], [36, 14], [34, 34], [36, 54], [50, 34]], [64, 30], [[101, 34], [78, 24], [78, 44], [56, 12], [66, 30], [56, 56], [42, 38]]),
-          st('Their wide midfielder makes a deep run. LM follows him.', [[4, 34], [18, 22], [18, 46], [30, 14], [34, 32], [36, 52], [50, 32]], [60, 24], [[101, 34], [76, 24], [76, 44], [32, 10], [62, 26], [54, 54], [42, 38]]),
-          st('LM tells the LCB to take him. LCB picks him up, LM steps back into midfield.', [[4, 34], [20, 17], [18, 44], [38, 16], [34, 32], [36, 52], [50, 32]], [58, 24], [[101, 34], [76, 24], [76, 44], [20, 11], [60, 26], [54, 54], [40, 39]]),
-          st('Ball crosses halfway: nearest player presses, the rest tighten up.', [[4, 33], [21, 16], [20, 42], [45, 19], [40, 28], [40, 46], [52, 26]], [48, 22], [[101, 34], [74, 24], [74, 44], [20, 12], [51, 24], [52, 52], [40, 41]])
+          st('Man to man. Everyone picks up their man and stays goal side.', [[4, 34], [27, 30], [36, 46], [47, 12], [51, 31], [47, 56], [71, 34]], [77, 34], [[101, 34], [79, 34], [54, 12], [58, 30], [54, 56], [34, 30], [42, 44]]),
+          st('Their wide man runs deep. LM tracks him, staying goal side.', [[4, 34], [27, 30], [36, 46], [31, 14], [52, 31], [47, 56], [69, 34]], [58, 32], [[101, 34], [76, 34], [37, 10], [59, 31], [54, 56], [34, 30], [42, 44]]),
+          st('LM tells the LCB "yours". LCB takes the runner, LM swaps onto the striker dropping in.', [[4, 34], [21, 13], [36, 46], [39, 28], [52, 31], [47, 56], [69, 34]], [58, 32], [[101, 34], [76, 34], [26, 9], [59, 31], [54, 56], [45, 26], [42, 44]], [[1, 2], [3, 5]]),
+          st('Ball crosses halfway: press your man. CDM steps to the ball.', [[4, 33], [22, 13], [38, 44], [43, 24], [47, 30], [48, 54], [66, 34]], [51, 30], [[101, 34], [74, 34], [26, 10], [51, 30], [52, 55], [46, 25], [43, 45]], [[1, 2], [3, 5]])
         ]
       },
       longkick: {
@@ -105,7 +106,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 13,
+      v: 1, seedV: 15,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -140,6 +141,8 @@
     if ((out.seedV || 1) < 11) { var sb = seedPlays(); ['buildup', 'buildupGK', 'buildupR'].forEach(function (k) { out.plays[k] = sb[k]; }); out.seedV = 11; }
     if ((out.seedV || 1) < 12) { var sl = seedPlays(); out.plays.longthrow = sl.longthrow; out.plays.longthrowX = sl.longthrowX; out.seedV = 12; }
     if ((out.seedV || 1) < 13) { out.plays.longthrow = seedPlays().longthrow; delete out.plays.longthrowX; out.seedV = 13; }
+    if ((out.seedV || 1) < 14) { var s14 = seedPlays(); ['buildup', 'buildupGK', 'buildupR', 'defense'].forEach(function (k) { out.plays[k] = s14[k]; }); out.seedV = 14; }
+    if ((out.seedV || 1) < 15) { var s15 = seedPlays(); ['buildup', 'buildupGK', 'buildupR', 'defense'].forEach(function (k) { out.plays[k] = s15[k]; }); out.seedV = 15; }
     if (!out.lineup || !Array.isArray(out.lineup.slots)) out.lineup = base.lineup;
     if (!Array.isArray(out.lineup.backups) || out.lineup.backups.length !== 7) out.lineup.backups = [null, null, null, null, null, null, null];
     delete out.lineup.subs;
@@ -442,7 +445,7 @@
           '<ol class="steps">' + steps + '</ol>' +
           (ui.edit ? '<div class="hint">Drag players and the ball to set this step. Tap a number to pick a step.</div>' +
             '<div class="row"><button class="btn small" data-act="addstep">Add step</button><button class="btn small danger" data-act="delstep"' + (p.steps.length < 2 ? ' disabled' : '') + '>Delete</button><button class="btn small" data-act="resetplay">Reset</button></div>'
-            : '<div class="row hint"><span><span style="color:var(--lime);font-weight:700">solid</span> = ball</span><span><span style="color:var(--text);font-weight:700">dashed</span> = run</span>' + (p.steps.some(function (x) { return x.opp; }) ? '<span><span style="color:var(--orange);font-weight:700">orange</span> = opponents</span>' : '') + '</div>') +
+            : '<div class="row hint"><span><span style="color:var(--lime);font-weight:700">solid</span> = ball</span><span><span style="color:var(--text);font-weight:700">dashed</span> = run</span>' + (p.steps.some(function (x) { return x.opp; }) ? '<span><span style="color:var(--orange);font-weight:700">orange</span> = opponents</span>' : '') + (p.pairs ? '<span><span style="color:var(--orange);font-weight:700">dotted</span> = your man</span>' : '') + '</div>') +
           '<div class="row" style="margin-top:auto">' +
             '<button class="btn small" data-act="edit">' + (ui.edit ? 'Done editing' : 'Edit') + '</button>' +
             '<button class="btn small primary" data-act="full">' + (ui.full ? 'Exit full screen' : 'Full screen') + '</button>' +
@@ -466,7 +469,7 @@
       '<rect x="0" y="30" width="1.5" height="8" fill="rgba(255,255,255,0.85)"></rect><rect x="103.5" y="30" width="1.5" height="8" fill="rgba(255,255,255,0.85)"></rect>' +
       '<text x="100" y="5.5" text-anchor="end" font-size="2.4" font-weight="700" fill="#E5F5D0" font-family="Inter, sans-serif">ATTACKING &#8594;</text>' +
       (ui.ptype === 'defense' ? '<text x="54" y="65" font-size="2.2" font-weight="700" fill="#B8F25C" font-family="Inter, sans-serif">PRESS LINE</text>' : '') +
-      '<g id="trails"></g>';
+      '<g id="trails"></g><g id="marks"></g>';
     for (var i = 0; i < 7; i++) {
       html += '<g class="pl" data-p="' + i + '" style="cursor:' + (ui.edit ? 'grab' : 'default') + '">' +
         '<circle r="2.9" fill="#F4F7F5" stroke="rgba(0,0,0,0.25)" stroke-width="0.3"></circle>' +
@@ -508,7 +511,7 @@
   function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
   function placeAt(from, prog) {
     var p = play(), a = p.steps[from], b = p.steps[from + 1] || a, t = ease(prog);
-    var nodes = document.querySelectorAll('#board .pl'), pos = [];
+    var nodes = document.querySelectorAll('#board .pl'), pos = [], opos = [];
     Array.prototype.forEach.call(nodes, function (n) {
       var k = n.getAttribute('data-p');
       var pa, pb;
@@ -518,8 +521,20 @@
       var x = pa[0] + (pb[0] - pa[0]) * t, y = pa[1] + (pb[1] - pa[1]) * t;
       if (k === 'ball') { pos.forEach(function (q) { if (Math.abs(q[0] - x) < 2.4 && Math.abs(q[1] - y) < 2.4) { x = q[0] + 2.6; y = q[1] + 1.6; } }); }
       else if (k.charAt(0) !== 'o') pos[k] = [x, y];
+      if (k.charAt(0) === 'o') opos[Number(k.slice(1))] = [x, y];
       n.setAttribute('transform', 'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ')');
     });
+    var mk = document.getElementById('marks');
+    if (mk) {
+      var pairs = (p.pairs || []).map(function (q) { return q.slice(); });
+      (a.swaps || []).forEach(function (sw) { pairs.forEach(function (q) { if (q[0] === sw[0]) q[1] = sw[1]; }); });
+      var h = '';
+      pairs.forEach(function (q) {
+        var m = pos[q[0]], o = opos[q[1]];
+        if (m && o) h += '<line x1="' + m[0].toFixed(2) + '" y1="' + m[1].toFixed(2) + '" x2="' + o[0].toFixed(2) + '" y2="' + o[1].toFixed(2) + '" stroke="#F2A65A" stroke-width="0.35" stroke-dasharray="0.8 0.8" opacity="0.8"></line>';
+      });
+      mk.innerHTML = h;
+    }
   }
 
   var raf = null;
