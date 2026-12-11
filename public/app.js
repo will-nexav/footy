@@ -282,7 +282,7 @@
       var m = id ? member(id) : null, bk = backups[i] ? member(backups[i]) : null;
       var sel = ui.sel && ui.sel.kind === 'slot' && ui.sel.i === i;
       var xy = f.xy[i];
-      return '<button class="slot' + (sel ? ' sel' : '') + '" data-act="slot" data-i="' + i + '" style="left:' + (wide ? 100 - xy[1] : xy[0]) + '%;top:' + (wide ? xy[0] : xy[1]) + '%" aria-label="' + esc(f.roles[i] + (m ? ' ' + m.name : ' empty')) + '">' +
+      return '<button class="slot' + (sel ? ' sel' : '') + '" data-act="slot" data-i="' + i + '" style="left:' + xy[0] + '%;top:' + xy[1] + '%" aria-label="' + esc(f.roles[i] + (m ? ' ' + m.name : ' empty')) + '">' +
         (m ? '<span class="token">' + esc(m.num || '?') + '</span><span class="tag">' + esc(m.name) + '</span>'
            : '<span class="token empty">+</span><span class="tag">Pick</span>') +
         '<span class="role">' + f.roles[i] + '</span>' +
@@ -323,12 +323,7 @@
     }
 
     return '<div class="cols">' +
-      (wide ? '<section class="pitch wide" aria-label="Pitch">' +
-        '<div class="ln" style="inset:2%"></div><div class="ln" style="top:2%;bottom:2%;left:50%;border-width:0 0 0 2px"></div>' +
-        '<div class="ln" style="left:50%;top:50%;height:23%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%"></div>' +
-        '<div class="ln" style="top:27%;bottom:27%;left:2%;width:12.6%;border-left:none"></div>' +
-        '<div class="ln" style="top:27%;bottom:27%;right:2%;width:12.6%;border-right:none"></div>'
-      : '<section class="pitch" aria-label="Pitch">' +
+      ('<section class="pitch' + (wide ? ' big' : '') + '" aria-label="Pitch">' +
         '<div class="ln" style="inset:2%"></div><div class="ln" style="left:2%;right:2%;top:50%;border-width:2px 0 0"></div>' +
         '<div class="ln" style="left:50%;top:50%;width:23%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%"></div>' +
         '<div class="ln" style="left:27%;right:27%;bottom:2%;height:12.6%;border-bottom:none"></div>' +
