@@ -10,7 +10,7 @@
     '321': { label: '3-2-1', roles: ['GK', 'LCB', 'CB', 'RCB', 'CDM', 'CDM', 'CF'], xy: [[50, 88], [18, 67], [50, 70], [82, 67], [32, 44], [68, 44], [50, 17]] }
   };
   var PLAY_TYPES = [['longthrow', 'Long Throw'], ['buildup', 'Build Up'], ['defense', 'Defense'], ['longkick', 'Long Kick']];
-  var VARIANTS = { longthrow: [['longthrow', 'Shoot'], ['longthrowX', 'Across']], buildup: [['buildup', 'Via CDM'], ['buildupGK', 'Via GK'], ['buildupR', 'Mirror']], longkick: [['longkick', 'Flick on'], ['longkickL', 'Lay off']] };
+  var VARIANTS = { buildup: [['buildup', 'Via CDM'], ['buildupGK', 'Via GK'], ['buildupR', 'Mirror']], longkick: [['longkick', 'Flick on'], ['longkickL', 'Lay off']] };
   var BOARD_ROLES = ['GK', 'LCB', 'RCB', 'LM', 'CDM', 'RM', 'CF'];
   function baseOf(t) { for (var k in VARIANTS) { if (VARIANTS[k].some(function (v) { return v[0] === t; })) return k; } return t; }
   var MOVE_MS = 1400;
@@ -44,19 +44,12 @@
     var ltIn = [[18, 34], [95, 33], [84, 60], [95, 18], [85, 31], [92, 52], [97, 41]];
     return {
       longthrow: {
-        title: 'The Rory Delap: shoot', note: 'Long throw from the right. Aim to play the RM in. RM shoots, CF and LM follow in.',
+        title: 'The Rory Delap', note: 'Long throw into the box from the right. CF inside near the goalie, RCB runs in, CDM on the rebound, LM cleans up the back post. LCB stays back.',
         steps: [
-          st('RCB takes the throw on the right. RM ready to run in, LCB in the box, CF near post, LM wide at the back post, CDM at the edge. GK steps up.', ltStart, [85, 64]),
-          st('Throw played into the RM running into the box.', ltIn, [92, 52]),
-          st('Option 1: RM shoots. CF and LM follow in for the rebound.', [[18, 34], [95, 36], [84, 58], [97, 24], [86, 31], [93, 51], [98, 39]], [104, 36])
-        ]
-      },
-      longthrowX: {
-        title: 'The Rory Delap: across', note: 'Long throw from the right. Aim to play the RM in. RM cuts it across, CF or LM finishes.',
-        steps: [
-          st('RCB takes the throw on the right. RM ready to run in, LCB in the box, CF near post, LM wide at the back post, CDM at the edge. GK steps up.', ltStart, [85, 64]),
-          st('Throw played into the RM running into the box.', ltIn, [92, 52]),
-          st('Option 2: RM goes across the box. CF or LM finishes.', [[18, 34], [92, 29], [84, 58], [99, 23], [86, 33], [94, 50], [97, 40]], [99, 24])
+          st('RM takes the throw on the right. CF is inside the box near the goalie, RCB starts outside, CDM at the edge, LM wide at the back post. LCB stays back.', [[16, 34], [50, 34], [82, 44], [92, 10], [84, 30], [84, 61], [99, 36]], [85, 64]),
+          st('Long throw into the box. RCB runs in to attack it, CF battles near the goalie.', [[18, 34], [52, 34], [93, 41], [95, 16], [85, 31], [84, 60], [99, 35]], [94, 38]),
+          st('Ball runs through to the back post: LM comes in and cleans it up.', [[18, 34], [52, 34], [95, 40], [99, 23], [86, 31], [84, 58], [99, 34]], [100, 24]),
+          st('Cleared or blocked: CDM is at the edge for the rebound.', [[18, 34], [52, 34], [95, 40], [99, 24], [86, 31], [84, 58], [99, 34]], [87, 30])
         ]
       },
       buildup: { title: 'Build up via CDM', note: 'Go wide. CDM stays in the pocket as an option, ready to turn or play wide. LM goes wide and long.', steps: viaCdm },
@@ -112,7 +105,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 12,
+      v: 1, seedV: 13,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -146,6 +139,7 @@
     if ((out.seedV || 1) < 10) { out.plays = seedPlays(); out.seedV = 10; }
     if ((out.seedV || 1) < 11) { var sb = seedPlays(); ['buildup', 'buildupGK', 'buildupR'].forEach(function (k) { out.plays[k] = sb[k]; }); out.seedV = 11; }
     if ((out.seedV || 1) < 12) { var sl = seedPlays(); out.plays.longthrow = sl.longthrow; out.plays.longthrowX = sl.longthrowX; out.seedV = 12; }
+    if ((out.seedV || 1) < 13) { out.plays.longthrow = seedPlays().longthrow; delete out.plays.longthrowX; out.seedV = 13; }
     if (!out.lineup || !Array.isArray(out.lineup.slots)) out.lineup = base.lineup;
     if (!Array.isArray(out.lineup.backups) || out.lineup.backups.length !== 7) out.lineup.backups = [null, null, null, null, null, null, null];
     delete out.lineup.subs;
