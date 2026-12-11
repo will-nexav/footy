@@ -35,9 +35,9 @@
     var oPress = [[101, 34], [70, 22], [70, 44], [30, 14], [44, 30], [50, 50], [22, 18]];
     var viaCdm = [
       st('GK has it. Both CBs go wide.', start, [5, 34], o0),
-      st('GK to LCB. LM goes wide and long. CDM stays in the pocket of space, not close.', toLcb, [14, 8], oPress),
-      st('LCB plays into the CDM in the pocket.', [[4, 34], [16, 9], [16, 59], [62, 6], [30, 32], [48, 60], [64, 32]], [30, 32], [[101, 34], [70, 22], [70, 44], [32, 16], [40, 30], [48, 48], [20, 22]]),
-      st('CDM turns and switches it to the RCB on the far side.', [[6, 34], [18, 10], [20, 58], [64, 7], [32, 30], [50, 60], [66, 34]], [20, 58], [[101, 34], [66, 26], [68, 44], [34, 18], [38, 32], [44, 46], [26, 28]]),
+      st('GK to LCB. LM goes wide and long. CDM stays in the pocket as an option, ready to turn or play wide.', toLcb, [14, 8], oPress),
+      st('LCB plays into the CDM in the pocket. CDM is set to turn or play it wide.', [[4, 34], [16, 9], [16, 59], [62, 6], [30, 32], [48, 60], [64, 32]], [30, 32], [[101, 34], [70, 22], [70, 44], [32, 16], [40, 30], [48, 48], [20, 22]]),
+      st('CDM turns and plays it wide to the RCB on the far side.', [[6, 34], [18, 10], [20, 58], [64, 7], [32, 30], [50, 60], [66, 34]], [20, 58], [[101, 34], [66, 26], [68, 44], [34, 18], [38, 32], [44, 46], [26, 28]]),
       st('RCB plays into the RM in space. CF and LM attack.', [[8, 34], [22, 12], [26, 56], [70, 10], [36, 32], [52, 60], [70, 40]], [52, 60], [[101, 34], [64, 30], [64, 48], [36, 21], [41, 37], [46, 54], [30, 30]])
     ];
     return {
@@ -50,12 +50,12 @@
           st('Loose ball comes out: CDM at the edge takes the long shot.', [[18, 34], [95, 35], [93, 41], [99, 25], [85, 31], [84, 58], [98, 45]], [85, 31])
         ]
       },
-      buildup: { title: 'Build up via CDM', note: 'Go wide. CDM holds the pocket of space. LM goes wide and long.', steps: viaCdm },
+      buildup: { title: 'Build up via CDM', note: 'Go wide. CDM stays in the pocket as an option, ready to turn or play wide. LM goes wide and long.', steps: viaCdm },
       buildupGK: {
         title: 'Build up via GK', note: 'If the CDM is covered, go back to the GK and switch it.',
         steps: [
           st('GK has it. Both CBs go wide.', start, [5, 34], o0),
-          st('GK to LCB. LM goes wide and long. CDM stays in the pocket of space, not close.', toLcb, [14, 8], oPress),
+          st('GK to LCB. LM goes wide and long. CDM stays in the pocket as an option, ready to turn or play wide.', toLcb, [14, 8], oPress),
           st('CDM is covered. LCB plays it back to the GK.', [[4, 34], [16, 9], [16, 59], [62, 6], [30, 32], [48, 60], [64, 32]], [5, 34], [[101, 34], [70, 22], [70, 44], [28, 16], [34, 30], [48, 48], [20, 22]]),
           st('GK switches it to the RCB, out wide.', [[6, 34], [18, 10], [16, 58], [64, 7], [32, 32], [50, 60], [66, 34]], [16, 58], [[101, 34], [68, 26], [68, 44], [30, 18], [34, 30], [44, 46], [14, 30]]),
           st('RCB plays into the RM in space. CF and LM attack.', [[8, 34], [22, 12], [22, 56], [70, 10], [36, 32], [52, 60], [70, 40]], [52, 60], [[101, 34], [64, 30], [64, 48], [36, 21], [40, 36], [46, 54], [22, 34]])
@@ -65,9 +65,9 @@
         title: 'Build up via CDM (mirror)', note: 'Same idea, starting on the right.',
         steps: mirrorSteps(viaCdm, [
           'GK has it. Both CBs go wide.',
-          'GK to RCB. RM goes wide and long. CDM stays in the pocket of space, not close.',
-          'RCB plays into the CDM in the pocket.',
-          'CDM turns and switches it to the LCB on the far side.',
+          'GK to RCB. RM goes wide and long. CDM stays in the pocket as an option, ready to turn or play wide.',
+          'RCB plays into the CDM in the pocket. CDM is set to turn or play it wide.',
+          'CDM turns and plays it wide to the LCB on the far side.',
           'LCB plays into the LM in space. CF and RM attack.'
         ])
       },
@@ -103,7 +103,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 10,
+      v: 1, seedV: 11,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -135,6 +135,7 @@
     if ((out.seedV || 1) < 8) { out.plays.longthrow = seedPlays().longthrow; out.seedV = 8; }
     if ((out.seedV || 1) < 9) { out.plays.longthrow = seedPlays().longthrow; out.seedV = 9; }
     if ((out.seedV || 1) < 10) { out.plays = seedPlays(); out.seedV = 10; }
+    if ((out.seedV || 1) < 11) { var sb = seedPlays(); ['buildup', 'buildupGK', 'buildupR'].forEach(function (k) { out.plays[k] = sb[k]; }); out.seedV = 11; }
     if (!out.lineup || !Array.isArray(out.lineup.slots)) out.lineup = base.lineup;
     if (!Array.isArray(out.lineup.backups) || out.lineup.backups.length !== 7) out.lineup.backups = [null, null, null, null, null, null, null];
     delete out.lineup.subs;
