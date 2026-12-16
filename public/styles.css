@@ -21,7 +21,7 @@ button { cursor: pointer; }
 h1, h2 { font-family: 'Space Grotesk', sans-serif; margin: 0; }
 
 .top { height: 72px; padding: 0 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 5; }
-.logo { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: -0.5px; }
+.logo { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: -0.5px; white-space: nowrap; }
 .logo span { color: var(--lime); }
 .tabs { display: flex; gap: 6px; background: var(--panel); border-radius: 12px; padding: 5px; }
 .tabs button { padding: 10px 22px; border-radius: 8px; border: none; background: transparent; color: var(--soft); font-weight: 500; font-size: 15px; }
@@ -135,8 +135,11 @@ select, input[type=text], input[type=number] { height: 46px; border-radius: 10px
   main { padding: 16px 14px; }
 }
 @media (max-width: 560px) {
+  .logo { font-size: 17px; }
   .meta { display: none; }
-  .tabs button { padding: 10px 12px; }
+  .tabs button { padding: 10px 9px; font-size: 14px; }
+  .tabs { gap: 2px; padding: 4px; }
+  .top { gap: 8px; }
   .table-head, .mrow { grid-template-columns: 40px 1fr 80px 112px; }
   .bench { grid-template-columns: 1fr; }
 }
