@@ -235,7 +235,7 @@
     stopLoop();
     document.body.classList.toggle('full', ui.full);
     Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.tab === ui.tab); });
-    document.getElementById('meta').textContent = 'Here We Go FC';
+    document.getElementById('meta').textContent = '';
     var app = document.getElementById('app');
     if (ui.tab === 'lineup') app.innerHTML = lineupView();
     else if (ui.tab === 'members') app.innerHTML = membersView();
