@@ -84,12 +84,13 @@
         ]
       },
       longkick: {
-        title: 'Long kick: flick on', note: 'GK to the CF. RM wide, LM wide left, CDM comes back short.',
+        title: 'Long kick: flick on', note: 'GK to the CF, who flicks it on. RM goes down the line and crosses. LM back post, CDM top of the box.',
         steps: [
           st('GK has it. RM goes wide, LM goes left, CDM comes back.', [[4, 34], [24, 20], [24, 48], [50, 8], [44, 34], [56, 60], [62, 34]], [5, 34]),
           st('GK kicks long to the CF.', [[6, 34], [28, 20], [28, 48], [56, 8], [52, 38], [60, 60], [62, 34]], [62, 34]),
-          st('Option 1: CF flicks it on to the RM running wide.', [[8, 34], [32, 20], [32, 48], [60, 9], [54, 38], [72, 54], [64, 34]], [72, 54]),
-          st('RM attacks the space, CF gets in the box.', [[8, 34], [34, 22], [34, 46], [66, 12], [58, 38], [82, 50], [86, 36]], [82, 50])
+          st('Option 1: CF flicks it on to the RM running wide.', [[8, 34], [32, 20], [32, 48], [60, 10], [56, 38], [72, 60], [64, 34]], [72, 60]),
+          st('RM goes down the line. CF and LM attack the box, CDM heads for the top of the box.', [[10, 34], [36, 22], [36, 46], [80, 14], [74, 36], [95, 62], [84, 38]], [95, 62]),
+          st('RM crosses it in. LM attacks the back post, CF near post, CDM at the top of the box for the follow through.', [[10, 34], [38, 22], [38, 46], [98, 24], [84, 34], [96, 61], [96, 38]], [99, 26])
         ]
       },
       longkickL: {
@@ -106,7 +107,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 18,
+      v: 1, seedV: 19,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -146,6 +147,7 @@
     if ((out.seedV || 1) < 16) { out.plays.longthrow = seedPlays().longthrow; out.seedV = 16; }
     if ((out.seedV || 1) < 17) { out.plays.defense = seedPlays().defense; out.seedV = 17; }
     if ((out.seedV || 1) < 18) { out.plays.defense = seedPlays().defense; out.seedV = 18; }
+    if ((out.seedV || 1) < 19) { out.plays.longkick = seedPlays().longkick; out.seedV = 19; }
     if (!out.lineup || !Array.isArray(out.lineup.slots)) out.lineup = base.lineup;
     if (!Array.isArray(out.lineup.backups) || out.lineup.backups.length !== 7) out.lineup.backups = [null, null, null, null, null, null, null];
     delete out.lineup.subs;
