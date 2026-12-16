@@ -74,13 +74,13 @@
         ])
       },
       defense: {
-        title: 'Man to man', note: 'They play 2 CBs. Everyone has a man and stays goal side, RCB is the spare. No press until they cross halfway. Pass runners off with a call.',
+        title: 'Man to man', note: 'They play 2 CBs. Everyone has a man and stays goal side, RCB is the spare. When their CB crosses halfway, CF leads the press. Pass runners off with a call.',
         pairs: [[6, 1], [3, 3], [4, 4], [5, 5], [1, 6]],
         steps: [
           st('Man to man vs their 2 CBs. CF on the CB with the ball, everyone on their man, RCB is the spare covering.', [[4, 34], [27, 30], [33, 42], [47, 12], [51, 31], [47, 56], [71, 29]], [77, 26], [[101, 34], [79, 26], [79, 44], [54, 12], [58, 30], [54, 56], [34, 30]]),
           st('Their wide man runs deep. LM tracks him, staying goal side.', [[4, 34], [27, 30], [33, 41], [31, 14], [52, 31], [47, 56], [69, 30]], [58, 32], [[101, 34], [77, 26], [77, 44], [37, 10], [59, 31], [54, 56], [34, 30]]),
           st('LM tells the LCB "yours". LCB takes the runner, LM swaps onto the striker dropping in, RCB covers the middle.', [[4, 34], [21, 13], [30, 34], [39, 28], [52, 31], [47, 56], [69, 30]], [58, 32], [[101, 34], [77, 26], [77, 44], [26, 9], [59, 31], [54, 56], [45, 26]], [[1, 3], [3, 6]]),
-          st('Ball crosses halfway: press your man. CDM steps to the ball.', [[4, 33], [21, 13], [30, 34], [42, 23], [47, 30], [48, 54], [66, 30]], [51, 30], [[101, 34], [74, 26], [74, 44], [26, 10], [51, 30], [52, 55], [46, 25]], [[1, 3], [3, 6]])
+          st('Their CB carries it over halfway: CF leads the press. Everyone else marks their man or a space.', [[4, 33], [21, 13], [30, 34], [39, 28], [52, 34], [47, 55], [46, 21]], [50, 24], [[101, 34], [51, 24], [74, 44], [26, 10], [57, 33], [52, 55], [45, 27]], [[1, 3], [3, 6]])
         ]
       },
       longkick: {
@@ -106,7 +106,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 17,
+      v: 1, seedV: 18,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -145,6 +145,7 @@
     if ((out.seedV || 1) < 15) { var s15 = seedPlays(); ['buildup', 'buildupGK', 'buildupR', 'defense'].forEach(function (k) { out.plays[k] = s15[k]; }); out.seedV = 15; }
     if ((out.seedV || 1) < 16) { out.plays.longthrow = seedPlays().longthrow; out.seedV = 16; }
     if ((out.seedV || 1) < 17) { out.plays.defense = seedPlays().defense; out.seedV = 17; }
+    if ((out.seedV || 1) < 18) { out.plays.defense = seedPlays().defense; out.seedV = 18; }
     if (!out.lineup || !Array.isArray(out.lineup.slots)) out.lineup = base.lineup;
     if (!Array.isArray(out.lineup.backups) || out.lineup.backups.length !== 7) out.lineup.backups = [null, null, null, null, null, null, null];
     delete out.lineup.subs;
@@ -269,7 +270,7 @@
   }
   function slotName(i) { return FORMS[S.lineup.formation].roles[i]; }
   function card(m, extra, sel) {
-    return '<button class="bench-card' + (sel ? ' sel' : '') + '" data-act="bench" data-id="' + m.id + '"><span class="num">' + esc(m.num || '?') + '</span><span class="who"><b>' + esc(m.name) + '</b><span>' + esc(posText(m)) + (extra ? '  |  ' + extra : '') + '</span></span></button>';
+    return '<button class="bench-card' + (sel ? ' sel' : '') + '" data-act="bench" data-id="' + m.id + '"><span class="num">' + esc(m.num || '?') + '</span><span class="who"><b>' + esc(m.name) + (m.maybe ? ' <span class="lt mbt">MAYBE</span>' : '') + '</b><span>' + esc(posText(m)) + (extra ? '  |  ' + extra : '') + '</span></span></button>';
   }
 
   function isWide() { return window.innerWidth >= 1200 && window.innerWidth / window.innerHeight > 1.3; }
@@ -282,7 +283,7 @@
       var sel = ui.sel && ui.sel.kind === 'slot' && ui.sel.i === i;
       var xy = f.xy[i];
       return '<button class="slot' + (sel ? ' sel' : '') + '" data-act="slot" data-i="' + i + '" style="left:' + xy[0] + '%;top:' + xy[1] + '%" aria-label="' + esc(f.roles[i] + (m ? ' ' + m.name : ' empty')) + '">' +
-        (m ? '<span class="token">' + esc(m.num || '?') + '</span><span class="tag">' + esc(m.name) + '</span>'
+        (m ? '<span class="token">' + esc(m.num || '?') + '</span><span class="tag">' + esc(m.name) + (m.maybe ? ' <span class="mb">?</span>' : '') + '</span>'
            : '<span class="token empty">+</span><span class="tag">Pick</span>') +
         '<span class="role">' + f.roles[i] + '</span>' +
         (bk ? '<span class="second">2nd: ' + esc(bk.name) + '</span>' : '') + '</button>';
@@ -358,13 +359,14 @@
     return list.map(function (m) {
       return '<div class="mrow' + (ui.editId === m.id ? ' editing' : '') + '" data-act="editm" data-id="' + m.id + '" role="button" tabindex="0">' +
         '<span class="n">' + esc(m.num) + '</span><span style="font-weight:600">' + esc(m.name) + badges(m) + '</span><span style="color:var(--soft)">' + esc(posText(m)) + '</span>' +
-        '<span class="inout"><button data-act="setin" data-id="' + m.id + '" class="' + (m.in ? 'in' : '') + '">In</button><button data-act="setout" data-id="' + m.id + '" class="' + (m.in ? '' : 'out') + '">Out</button></span></div>';
+        '<span class="inout"><button data-act="setin" data-id="' + m.id + '" class="' + (m.in && !m.maybe ? 'in' : '') + '">In</button><button data-act="setmaybe" data-id="' + m.id + '" class="' + (m.in && m.maybe ? 'maybe' : '') + '">Maybe</button><button data-act="setout" data-id="' + m.id + '" class="' + (m.in ? '' : 'out') + '">Out</button></span></div>';
     }).join('');
   }
   function membersView() {
     var all = sortedMembers();
     var squad = all.filter(function (m) { return !m.reserve; }), res = all.filter(function (m) { return m.reserve; });
-    var inCount = squad.filter(function (m) { return m.in; }).length;
+    var inCount = squad.filter(function (m) { return m.in && !m.maybe; }).length;
+    var maybeCount = squad.filter(function (m) { return m.in && m.maybe; }).length;
     var head = '<div class="table-head label"><span>No.</span><span>Name</span><span>Pos</span><span>This week</span></div>';
     var d = ui.draft, editing = !!ui.editId;
     var seg = function (act, opts, cur) {
@@ -373,7 +375,7 @@
     return '<div class="cols">' +
       '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:18px">' +
       '<section class="panel">' +
-        '<div class="panel-head"><h1 style="font-size:24px">Squad (' + squad.length + ')</h1><span class="hint"><strong style="color:var(--lime)">' + inCount + ' in</strong> this week' + (inCount < 7 && squad.length ? ', <span class="low">short, use a reserve</span>' : '') + '</span></div>' +
+        '<div class="panel-head"><h1 style="font-size:24px">Squad (' + squad.length + ')</h1><span class="hint"><strong style="color:var(--lime)">' + inCount + ' in</strong>' + (maybeCount ? ', <strong style="color:#F2D45A">' + maybeCount + ' maybe</strong>' : '') + ' this week' + (inCount < 7 && squad.length ? ', <span class="low">short, use a reserve</span>' : '') + '</span></div>' +
         (squad.length ? head + memberRows(squad) : '<div class="empty-note">No players yet. Add your squad to build a lineup.</div>') +
       '</section>' +
       '<section class="panel">' +
@@ -643,10 +645,11 @@
       case 'clear': S.lineup.slots = [null, null, null, null, null, null, null]; S.lineup.backups = [null, null, null, null, null, null, null]; ui.sel = null; save(); render(); break;
 
       // members
-      case 'setin': case 'setout': {
+      case 'setin': case 'setmaybe': case 'setout': {
         e.stopPropagation();
         var m = member(d.id); if (!m) break;
-        m.in = act === 'setin';
+        m.in = act !== 'setout';
+        m.maybe = act === 'setmaybe';
         if (!m.in) { var ix = S.lineup.slots.indexOf(m.id); if (ix !== -1) S.lineup.slots[ix] = null; }
         cleanSubs(); save(); render(); break;
       }
