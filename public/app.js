@@ -74,13 +74,13 @@
         ])
       },
       defense: {
-        title: 'Man to man', note: 'They play 2 CBs. Everyone has a man and stays goal side, RCB is the spare. When their CB crosses halfway, CF leads the press. Pass runners off with a call.',
-        pairs: [[6, 1], [3, 3], [4, 4], [5, 5], [1, 6]],
+        title: 'Man to man', note: '1. Stay in our shape, man to man. 2. Protect the middle: let wingers and strikers drift wide, but track them. 3. No press until they get into our half.',
+        pairs: [[1, 6], [3, 3], [4, 4], [5, 5]],
         steps: [
-          st('Man to man vs their 2 CBs. CF on the CB with the ball, everyone on their man, RCB is the spare covering.', [[4, 34], [27, 30], [33, 42], [47, 12], [51, 31], [47, 56], [71, 29]], [77, 26], [[101, 34], [79, 26], [79, 44], [54, 12], [58, 30], [54, 56], [34, 30]]),
-          st('Their wide man runs deep. LM tracks him, staying goal side.', [[4, 34], [27, 30], [33, 41], [31, 14], [52, 31], [47, 56], [69, 30]], [58, 32], [[101, 34], [77, 26], [77, 44], [37, 10], [59, 31], [54, 56], [34, 30]]),
-          st('LM tells the LCB "yours". LCB takes the runner, LM swaps onto the striker dropping in, RCB covers the middle.', [[4, 34], [21, 13], [30, 34], [39, 28], [52, 31], [47, 56], [69, 30]], [58, 32], [[101, 34], [77, 26], [77, 44], [26, 9], [59, 31], [54, 56], [45, 26]], [[1, 3], [3, 6]]),
-          st('Their CB carries it over halfway: CF leads the press. Everyone else marks their man or a space.', [[4, 33], [21, 13], [30, 34], [39, 28], [52, 34], [47, 55], [46, 21]], [50, 24], [[101, 34], [51, 24], [74, 44], [26, 10], [57, 33], [52, 55], [45, 27]], [[1, 3], [3, 6]])
+          st('Stay in our shape. Inside it, everyone picks up the man in their area and stays goal side. RCB holds the middle, CF sits between their CBs.', [[4, 34], [33, 32], [28, 40], [50, 13], [52, 33], [50, 55], [68, 34]], [76, 24], [[101, 34], [78, 24], [78, 44], [56, 12], [58, 32], [56, 56], [38, 32]]),
+          st('Protect the middle. Their wingers and striker drift wide: let them go, but track them. RCB and CDM keep the middle closed.', [[4, 34], [28, 17], [28, 32], [45, 7], [50, 32], [47, 60], [68, 34]], [76, 44], [[101, 34], [78, 24], [78, 44], [50, 4], [58, 32], [52, 64], [32, 12]]),
+          st('Ball is still in their half: no press. Hold your man, CF screens the pass into midfield.', [[4, 34], [28, 17], [28, 32], [45, 7], [51, 33], [47, 60], [65, 30]], [74, 27], [[101, 34], [76, 26], [78, 44], [50, 4], [57, 33], [52, 64], [32, 12]]),
+          st('Their CB carries it into our half: now press. CF leads, everyone else stays tight on their man.', [[4, 34], [27, 18], [28, 32], [42, 8], [51, 34], [46, 60], [46, 22]], [50, 25], [[101, 34], [50, 25], [74, 44], [46, 5], [56, 34], [50, 62], [30, 14]], [[6, 1]])
         ]
       },
       longkick: {
@@ -107,7 +107,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 19,
+      v: 1, seedV: 21,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -148,6 +148,8 @@
     if ((out.seedV || 1) < 17) { out.plays.defense = seedPlays().defense; out.seedV = 17; }
     if ((out.seedV || 1) < 18) { out.plays.defense = seedPlays().defense; out.seedV = 18; }
     if ((out.seedV || 1) < 19) { out.plays.longkick = seedPlays().longkick; out.seedV = 19; }
+    if ((out.seedV || 1) < 20) { out.plays.defense = seedPlays().defense; out.seedV = 20; }
+    if ((out.seedV || 1) < 21) { out.plays.defense = seedPlays().defense; out.seedV = 21; }
     if (!out.lineup || !Array.isArray(out.lineup.slots)) out.lineup = base.lineup;
     if (!Array.isArray(out.lineup.backups) || out.lineup.backups.length !== 7) out.lineup.backups = [null, null, null, null, null, null, null];
     delete out.lineup.subs;
@@ -475,7 +477,7 @@
       '<rect x="1.5" y="16" width="14" height="36" ' + L + '></rect><rect x="89.5" y="16" width="14" height="36" ' + L + '></rect>' +
       '<rect x="0" y="30" width="1.5" height="8" fill="rgba(255,255,255,0.85)"></rect><rect x="103.5" y="30" width="1.5" height="8" fill="rgba(255,255,255,0.85)"></rect>' +
       '<text x="100" y="5.5" text-anchor="end" font-size="2.4" font-weight="700" fill="#E5F5D0" font-family="Inter, sans-serif">ATTACKING &#8594;</text>' +
-      (ui.ptype === 'defense' ? '<text x="54" y="65" font-size="2.2" font-weight="700" fill="#B8F25C" font-family="Inter, sans-serif">PRESS LINE</text>' : '') +
+      (ui.ptype === 'defense' ? '<text x="54" y="4.6" font-size="2.2" font-weight="700" fill="#B8F25C" font-family="Inter, sans-serif">PRESS LINE</text>' : '') +
       '<g id="trails"></g><g id="marks"></g>';
     for (var i = 0; i < 7; i++) {
       html += '<g class="pl" data-p="' + i + '" style="cursor:' + (ui.edit ? 'grab' : 'default') + '">' +
@@ -534,7 +536,7 @@
     var mk = document.getElementById('marks');
     if (mk) {
       var pairs = (p.pairs || []).map(function (q) { return q.slice(); });
-      (a.swaps || []).forEach(function (sw) { pairs.forEach(function (q) { if (q[0] === sw[0]) q[1] = sw[1]; }); });
+      (a.swaps || []).forEach(function (sw) { var hit = false; pairs.forEach(function (q) { if (q[0] === sw[0]) { q[1] = sw[1]; hit = true; } }); if (!hit) pairs.push(sw.slice()); });
       var h = '';
       pairs.forEach(function (q) {
         var m = pos[q[0]], o = opos[q[1]];
