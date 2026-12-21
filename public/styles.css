@@ -246,3 +246,6 @@ select, input[type=text], input[type=number], input[type=date] { height: 46px; b
 .focus-row { display: flex; gap: 10px; margin-top: 4px; font-size: 14px; }
 .focus-row span { color: #B8F25C; font-weight: 700; min-width: 62px; }
 .focus-row p { margin: 0; }
+
+.next-lu { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-color: #B8F25C55; }
+.next-lu b { display: block; font-size: 17px; margin: 2px 0; }

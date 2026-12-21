@@ -541,6 +541,20 @@
   }
 
   function isWide() { return window.innerWidth >= 1200 && window.innerWidth / window.innerHeight > 1.3; }
+  function nextGame() {
+    var up = (S.matches || []).filter(upcoming).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0];
+    if (up) return { m: up };
+    var f = nextFixture(); if (!f || f.date <= todayISO()) return null;
+    return { f: f, opp: f.home === US ? f.away : f.home, date: f.date };
+  }
+  function nextGameCard() {
+    var g = nextGame(); if (!g) return '';
+    var opp = g.m ? g.m.opp : g.opp, date = g.m ? g.m.date : g.date, lu = g.m && g.m.lineup;
+    var same = lu && JSON.stringify(lu.slots) === JSON.stringify(S.lineup.slots) && lu.formation === S.lineup.formation;
+    return '<div class="panel next-lu"><div><div class="label">Next game lineup</div><b>' + esc(niceDate(date)) + ' vs ' + esc(opp || 'TBD') + '</b>' +
+      '<div class="hint">' + (same ? 'Saved. This is the lineup for the game.' : lu ? 'Changed since last save.' : 'Not saved yet.') + '</div></div>' +
+      '<button class="btn primary" data-act="savenext">' + (same ? 'Saved' : 'Save lineup') + '</button></div>';
+  }
   function lineupView() {
     var wide = isWide();
     var f = FORMS[S.lineup.formation];
@@ -603,7 +617,7 @@
           '<button class="btn" data-act="clear">Clear</button>' +
           '<button class="btn" data-act="loaddef"' + (S.defaultLineup ? '' : ' disabled') + '>Load Default</button>' +
           '<button class="btn primary" data-act="savedef">Save as Default</button>' +
-        '</div></div>' + panel + leaderboardHtml() +
+        '</div></div>' + nextGameCard() + panel + leaderboardHtml() +
       '</section></div>';
   }
 
@@ -915,6 +929,12 @@
       case 'unsel': ui.sel = null; render(); break;
       case 'clearBackup': S.lineup.backups[ui.sel.i] = null; save(); render(); break;
       case 'toBench': S.lineup.slots[ui.sel.i] = null; cleanSubs(); save(); render(); break;
+      case 'savenext': {
+        var g = nextGame(); if (!g) break;
+        var tm = g.m;
+        if (!tm) { tm = freshMatch(); tm.id = uid(); tm.opp = g.opp; tm.date = g.date; S.matches = S.matches || []; S.matches.push(tm); }
+        tm.lineup = snapLineup(); save(); toast('Lineup saved for ' + niceDate(tm.date)); render(); break;
+      }
       case 'savedef': S.defaultLineup = clone(S.lineup); save(); toast('Saved as Default'); render(); break;
       case 'loaddef':
         if (S.defaultLineup) {
