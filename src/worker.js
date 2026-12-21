@@ -25,6 +25,8 @@ export class Store {
       try { incoming = JSON.parse(text); } catch (e) { return json({ error: 'bad json' }, 400); }
       // MVP votes only change through /api/vote, so a save from a stale screen never wipes them.
       const current = await this.read();
+      // A screen running older code must not overwrite newer data: it reloads instead.
+      if (incoming && current && (incoming.seedV || 0) < (current.seedV || 0)) return json({ error: 'stale' }, 409);
       if (incoming && current && Array.isArray(incoming.matches) && Array.isArray(current.matches)) {
         const votes = {};
         current.matches.forEach((m) => { votes[m.id] = m.mvp || {}; });

@@ -303,7 +303,7 @@ select, input[type=text], input[type=number], input[type=date] { height: 46px; b
 .mini-sub { display: inline-flex; align-items: center; gap: 2px; margin-right: 8px; }
 .mini-sub .mini-ev { position: static; margin-left: 6px; }
 
-.st-row { display: grid; grid-template-columns: 1fr 56px 44px 44px 56px; align-items: center; height: 44px; border-bottom: 1px solid var(--line); font-size: 15px; text-align: center; }
+.st-row { display: grid; grid-template-columns: 1fr 56px 44px 44px; align-items: center; height: 44px; border-bottom: 1px solid var(--line); font-size: 15px; text-align: center; }
 .st-row > span:first-child { text-align: left; }
 .st-head { height: 30px; }
 .st-g { font-weight: 700; color: #F2C94C; }

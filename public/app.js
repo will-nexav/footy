@@ -57,14 +57,13 @@
       },
       buildup: { title: 'Build up via CDM', note: 'CBs go wide, back to the GK as needed. CDM stays central as the passing lane. Switch it to the RM, who looks for the CF down the line or back to the CDM. CF crosses for the LM or the CDM crashing in.', steps: viaCdm },
       buildupGK: {
-        title: 'Build up via GK', note: 'CBs wide, back to the GK as needed. If their attackers follow our CBs wide, the GK steps into the middle.',
+        title: 'Build up via GK', note: 'CBs wide, back to the GK as needed. GK never dribbles. If their attackers follow our CBs wide, the GK plays straight into the CDM through the middle.',
         steps: [
           st('GK has it. Both CBs go wide, CDM central.', start, [5, 34], o0),
           st('GK to LCB. He is pressed and the CDM is covered.', toLcb, [14, 9], [[101, 34], [70, 22], [70, 44], [38, 14], [34, 30], [50, 50], [19, 12]]),
           st('LCB plays it back to the GK.', [[4, 34], [16, 9], [16, 60], [38, 6], [30, 33], [48, 60], [64, 32]], [5, 34], [[101, 34], [70, 22], [70, 44], [32, 14], [34, 31], [48, 50], [19, 14]]),
-          st('Their attackers follow our CBs wide. The middle is open: GK steps into the middle with it and draws their CM.', [[15, 34], [15, 8], [15, 60], [40, 6], [32, 30], [50, 60], [64, 34]], [16, 34], [[101, 34], [70, 22], [70, 44], [32, 14], [25, 33], [20, 55], [19, 13]]),
-          st('GK plays into the free CDM, or switches to the free CB.', [[15, 34], [16, 9], [18, 60], [46, 6], [34, 31], [52, 60], [66, 34]], [34, 31], [[101, 34], [70, 22], [70, 44], [34, 15], [24, 34], [22, 56], [20, 14]]),
-          st('CDM turns and plays the RM. RM looks for the CF down the line, or back to the CDM.', [[12, 34], [20, 12], [22, 58], [62, 8], [40, 34], [56, 60], [68, 36]], [56, 60], [[101, 34], [66, 26], [68, 44], [38, 18], [32, 34], [30, 52], [26, 20]])
+          st('Their attackers follow our CBs wide. The middle opens up: GK stays put and plays it straight into the CDM.', [[4, 34], [15, 8], [15, 60], [40, 6], [30, 32], [50, 60], [64, 34]], [30, 32], [[101, 34], [70, 22], [70, 44], [32, 14], [42, 26], [20, 55], [19, 13]]),
+          st('CDM turns and plays the RM. RM looks for the CF down the line, or back to the CDM.', [[6, 34], [20, 12], [22, 58], [62, 8], [40, 34], [56, 60], [68, 36]], [56, 60], [[101, 34], [66, 26], [68, 44], [38, 18], [44, 30], [30, 52], [26, 20]])
         ]
       },
       buildupR: {
@@ -113,7 +112,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 34,
+      v: 1, seedV: 35,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -158,6 +157,7 @@
     if ((out.seedV || 1) < 20) { out.plays.defense = seedPlays().defense; out.seedV = 20; }
     if ((out.seedV || 1) < 21) { out.plays.defense = seedPlays().defense; out.seedV = 21; }
     if ((out.seedV || 1) < 22) { out.plays.defense = seedPlays().defense; out.seedV = 22; }
+    if ((out.seedV || 1) < 35) { var s35 = seedPlays(); Object.keys(s35).forEach(function (k) { out.plays[k] = s35[k]; }); out.seedV = 35; out._dirty = true; }
     if ((out.seedV || 1) < 34) { out.plays.longthrow = seedPlays().longthrow; out.seedV = 34; out._dirty = true; }
     if ((out.seedV || 1) < 33) { out.plays.defense = seedPlays().defense; out.seedV = 33; out._dirty = true; }
     if ((out.seedV || 1) < 32) { out.plays.defense = seedPlays().defense; out.seedV = 32; out._dirty = true; }
@@ -251,7 +251,7 @@
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
       fetch('/api/state', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(persisted()) })
-        .then(function (r) { if (!r.ok) throw new Error('save'); })
+        .then(function (r) { if (r.status === 409) { location.reload(); return; } if (!r.ok) throw new Error('save'); })
         .catch(function () { toast('Could not sync. Saved on this device.'); });
     }, 500);
   }
@@ -514,9 +514,9 @@
       return { p: p, apps: apps, g: g, a: a };
     }).sort(function (x, y) { return y.g - x.g || y.a - x.a || y.apps - x.apps || x.p.name.localeCompare(y.p.name); });
     return '<div class="panel"><div class="panel-head"><h2>Player stats</h2><span class="hint">' + played.length + ' games played</span></div>' +
-      '<div class="st-row st-head label"><span>Player</span><span>Apps</span><span>G</span><span>A</span><span>G+A</span></div>' +
+      '<div class="st-row st-head label"><span>Player</span><span>Apps</span><span>G</span><span>A</span></div>' +
       rows.map(function (r) {
-        return '<div class="st-row"><span class="st-name"><b>' + esc(r.p.name) + '</b>' + (r.p.reserve ? ' <span class="lt res">RESERVE</span>' : '') + '</span><span>' + r.apps + '</span><span class="' + (r.g ? 'st-g' : '') + '">' + r.g + '</span><span>' + r.a + '</span><span class="st-ga">' + (r.g + r.a) + '</span></div>';
+        return '<div class="st-row"><span class="st-name"><b>' + esc(r.p.name) + '</b>' + (r.p.reserve ? ' <span class="lt res">RESERVE</span>' : '') + '</span><span>' + r.apps + '</span><span class="' + (r.g ? 'st-g' : '') + '">' + r.g + '</span><span>' + r.a + '</span></div>';
       }).join('') +
       (withLu < played.length ? '<div class="hint" style="margin-top:10px">Apps only count games with a lineup saved (' + withLu + ' of ' + played.length + '). Add lineups in Our games.</div>' : '') + '</div>';
   }
