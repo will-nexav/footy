@@ -515,7 +515,7 @@
     return '<div class="panel"><div class="panel-head"><h2>Player stats</h2><span class="hint">' + played.length + ' games played</span></div>' +
       '<div class="st-row st-head label"><span>Player</span><span>Apps</span><span>G</span><span>A</span><span>G+A</span></div>' +
       rows.map(function (r) {
-        return '<div class="st-row"><span class="st-name"><b>' + esc(r.p.name) + '</b>' + (r.p.reserve ? ' <span class="lt res">RESERVE</span>' : '') + '</span><span>' + r.apps + '</span><span class="st-g">' + r.g + '</span><span>' + r.a + '</span><span class="st-ga">' + (r.g + r.a) + '</span></div>';
+        return '<div class="st-row"><span class="st-name"><b>' + esc(r.p.name) + '</b>' + (r.p.reserve ? ' <span class="lt res">RESERVE</span>' : '') + '</span><span>' + r.apps + '</span><span class="' + (r.g ? 'st-g' : '') + '">' + r.g + '</span><span>' + r.a + '</span><span class="st-ga">' + (r.g + r.a) + '</span></div>';
       }).join('') +
       (withLu < played.length ? '<div class="hint" style="margin-top:10px">Apps only count games with a lineup saved (' + withLu + ' of ' + played.length + '). Add lineups in Our games.</div>' : '') + '</div>';
   }
