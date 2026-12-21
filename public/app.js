@@ -80,7 +80,7 @@
         ])
       },
       defense: {
-        title: 'Man to man', note: '1. Call out your man and stand behind him. 2. Wait until they reach the halfway line, then go touch tight. 3. CF jockeys between their CBs, no hard press. 4. CDM protects the middle. Nobody gets dragged wide.',
+        title: 'Man to man', note: '1. Stay in shape, be patient.\n2. Communicate: call out your marker and when to transition.\n3. Touch tight in dangerous positions.',
         pairs: [[1, 6], [3, 3], [4, 4], [5, 5]],
         steps: [
           st('Call out your man. Everyone shouts who they have, so nobody is free and nobody doubles up. Stand behind your man, goal side.', [[4, 34], [33, 32], [28, 40], [48, 14], [50, 33], [48, 54], [68, 34]], [76, 24], [[101, 34], [78, 24], [78, 44], [56, 12], [58, 32], [56, 56], [38, 32]]),
@@ -113,7 +113,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 31,
+      v: 1, seedV: 32,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -158,6 +158,7 @@
     if ((out.seedV || 1) < 20) { out.plays.defense = seedPlays().defense; out.seedV = 20; }
     if ((out.seedV || 1) < 21) { out.plays.defense = seedPlays().defense; out.seedV = 21; }
     if ((out.seedV || 1) < 22) { out.plays.defense = seedPlays().defense; out.seedV = 22; }
+    if ((out.seedV || 1) < 32) { out.plays.defense = seedPlays().defense; out.seedV = 32; out._dirty = true; }
     if ((out.seedV || 1) < 31) { out.plays.longthrow = seedPlays().longthrow; out.seedV = 31; out._dirty = true; }
     if ((out.seedV || 1) < 30) { var s30 = seedPlays(); ['buildup', 'buildupGK', 'buildupR'].forEach(function (k) { out.plays[k] = s30[k]; }); out.seedV = 30; out._dirty = true; }
     if ((out.seedV || 1) < 29) { out.plays.defense = seedPlays().defense; out.seedV = 29; out._dirty = true; }
@@ -798,7 +799,7 @@
           '<div>' +
             (ui.edit ? '<input type="text" data-act="title" value="' + esc(p.title) + '" style="width:100%;font-size:18px;font-weight:700" aria-label="Play title">'
               : '<h1 style="font-size:22px">' + esc(p.title) + (p.draft ? '<span class="draft">DRAFT</span>' : '') + '</h1>') +
-            '<div class="hint" style="margin-top:4px">' + esc(p.note || '') + '</div>' +
+            '<div class="hint" style="margin-top:4px;white-space:pre-line">' + esc(p.note || '') + '</div>' +
             '</div>' +
           '<ol class="steps">' + steps + '</ol>' +
           (ui.edit ? '<div class="hint">Drag players and the ball to set this step. Tap a number to pick a step.</div>' +
