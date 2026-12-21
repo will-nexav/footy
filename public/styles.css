@@ -168,7 +168,8 @@ select, input[type=text], input[type=number], input[type=date] { height: 46px; b
 
 /* Matches + leaderboard */
 /* Premier League style results */
-.pl-table { padding: 0; overflow: hidden; }
+.pl-table { padding: 0; overflow: hidden; flex: none; }
+.side > .panel { flex-shrink: 0; }
 .pl-row { display: grid; grid-template-columns: 1fr repeat(8, 42px); align-items: center; padding: 0 18px; height: 52px; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 16px; text-align: center; }
 .pl-row > span:first-child { text-align: left; }
 .pl-th { height: 40px; background: #37003C; color: #fff; font-family: Inter, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.5px; }
@@ -218,3 +219,24 @@ select, input[type=text], input[type=number], input[type=date] { height: 46px; b
 .lb-n { text-align: right; font-family: 'Space Grotesk', sans-serif; font-weight: 700; }
 .lb-row.lb-top .lb-rank, .lb-row.lb-top .lb-n { color: var(--lime); }
 @media (max-width: 560px) { .pl-row { grid-template-columns: 1fr repeat(8, 30px); padding: 0 10px; font-size: 14px; } .fx-team { font-size: 14px; white-space: normal; line-height: 1.2; } .fx-line { gap: 8px; } .fx-score { min-width: 64px; padding: 6px 8px; font-size: 18px; } .mvp-bar { grid-template-columns: 100px 1fr 26px; } }
+
+/* League + lineups */
+.pl-row10 { grid-template-columns: 28px 1fr repeat(8, 40px); }
+.pl-row10 > span:nth-child(2) { text-align: left; }
+.pl-row10 > span:first-child { text-align: center; color: var(--muted); }
+.pl-row.us { background: rgba(184,242,92,0.08); box-shadow: inset 4px 0 0 var(--lime); }
+.pl-row + .pl-row:not(.pl-th) { border-top: 1px solid var(--line); }
+.fx-score.tbd { background: #2C3D34; font-size: 14px; }
+.fx.mine { border-color: #4a2d5a; }
+.wk { margin-bottom: 10px; }
+.wk-head { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 2px 8px; }
+.next-card { display: flex; flex-direction: column; gap: 10px; }
+.next-line { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; font-size: 17px; }
+.next-line b:first-child { text-align: right; }
+.mini { background: #15201B; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.mini-head { display: flex; justify-content: space-between; align-items: baseline; }
+.mini-line { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.mini-p { display: flex; flex-direction: column; align-items: center; min-width: 74px; background: var(--card); border-radius: 8px; padding: 6px 8px; }
+.mini-p b { font-size: 13px; font-weight: 700; }
+.mini-p i { font-style: normal; font-size: 10px; color: var(--lime); font-weight: 700; letter-spacing: 0.5px; }
+@media (max-width: 560px) { .pl-row10 { grid-template-columns: 22px 1fr repeat(8, 28px); font-size: 13px; } }
