@@ -302,3 +302,10 @@ select, input[type=text], input[type=number], input[type=date] { height: 46px; b
 .mini-ev .ev { width: 16px; height: 16px; margin-left: -4px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
 .mini-sub { display: inline-flex; align-items: center; gap: 2px; margin-right: 8px; }
 .mini-sub .mini-ev { position: static; margin-left: 6px; }
+
+.st-row { display: grid; grid-template-columns: 1fr 56px 44px 44px 56px; align-items: center; height: 44px; border-bottom: 1px solid var(--line); font-size: 15px; text-align: center; }
+.st-row > span:first-child { text-align: left; }
+.st-head { height: 30px; }
+.st-g { font-weight: 700; color: #F2C94C; }
+.st-ga { font-weight: 700; }
+textarea { background: #0f1512; color: inherit; border: 1px solid #ffffff22; border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px; resize: vertical; }

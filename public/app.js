@@ -80,7 +80,7 @@
         ])
       },
       defense: {
-        title: 'Man to man', note: '1. Stay in shape, be patient.\n2. Communicate: call out your marker and when to transition.\n3. Touch tight in dangerous positions.',
+        title: 'Man to man', note: '1. Stay in shape, be patient.\n2. Communicate: call out your marker and when to transition.\n3. Touch tight in dangerous positions.\n4. Scout their dangerous players early. Don\'t give them space.',
         pairs: [[1, 6], [3, 3], [4, 4], [5, 5]],
         steps: [
           st('Call out your man. Everyone shouts who they have, so nobody is free and nobody doubles up. Stand behind your man, goal side.', [[4, 34], [33, 32], [28, 40], [48, 14], [50, 33], [48, 54], [68, 34]], [76, 24], [[101, 34], [78, 24], [78, 44], [56, 12], [58, 32], [56, 56], [38, 32]]),
@@ -113,7 +113,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 32,
+      v: 1, seedV: 33,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -158,6 +158,7 @@
     if ((out.seedV || 1) < 20) { out.plays.defense = seedPlays().defense; out.seedV = 20; }
     if ((out.seedV || 1) < 21) { out.plays.defense = seedPlays().defense; out.seedV = 21; }
     if ((out.seedV || 1) < 22) { out.plays.defense = seedPlays().defense; out.seedV = 22; }
+    if ((out.seedV || 1) < 33) { out.plays.defense = seedPlays().defense; out.seedV = 33; out._dirty = true; }
     if ((out.seedV || 1) < 32) { out.plays.defense = seedPlays().defense; out.seedV = 32; out._dirty = true; }
     if ((out.seedV || 1) < 31) { out.plays.longthrow = seedPlays().longthrow; out.seedV = 31; out._dirty = true; }
     if ((out.seedV || 1) < 30) { var s30 = seedPlays(); ['buildup', 'buildupGK', 'buildupR'].forEach(function (k) { out.plays[k] = s30[k]; }); out.seedV = 30; out._dirty = true; }
@@ -500,12 +501,31 @@
     }).join('') + (lu.squad && lu.squad.length ? '<div class="hint" style="margin-top:8px">Subs: ' + lu.squad.map(function (id) { var m = member(id); return '<span class="mini-sub">' + esc(m ? m.name : lu.names[id] || '?') + marks(id) + '</span>'; }).join('') + '</div>' : '') + '</div>';
   }
   function luNames(lu) { lu.names = {}; lu.slots.concat(lu.squad || []).forEach(function (id) { var m = id && member(id); if (m) lu.names[id] = m.name; }); }
+  function statsView() {
+    var played = (S.matches || []).filter(function (m) { return !upcoming(m); });
+    var withLu = played.filter(function (m) { return m.lineup; }).length;
+    var rows = S.members.map(function (p) {
+      var apps = 0, g = 0, a = 0;
+      played.forEach(function (m) {
+        if (m.lineup && (m.lineup.slots.indexOf(p.id) !== -1 || (m.lineup.squad || []).indexOf(p.id) !== -1)) apps++;
+        g += (m.goals || {})[p.id] || 0; a += (m.assists || {})[p.id] || 0;
+      });
+      return { p: p, apps: apps, g: g, a: a };
+    }).sort(function (x, y) { return y.g - x.g || y.a - x.a || y.apps - x.apps || x.p.name.localeCompare(y.p.name); });
+    return '<div class="panel"><div class="panel-head"><h2>Player stats</h2><span class="hint">' + played.length + ' games played</span></div>' +
+      '<div class="st-row st-head label"><span>Player</span><span>Apps</span><span>G</span><span>A</span><span>G+A</span></div>' +
+      rows.map(function (r) {
+        return '<div class="st-row"><span class="st-name"><b>' + esc(r.p.name) + '</b>' + (r.p.reserve ? ' <span class="lt res">RESERVE</span>' : '') + '</span><span>' + r.apps + '</span><span class="st-g">' + r.g + '</span><span>' + r.a + '</span><span class="st-ga">' + (r.g + r.a) + '</span></div>';
+      }).join('') +
+      (withLu < played.length ? '<div class="hint" style="margin-top:10px">Apps only count games with a lineup saved (' + withLu + ' of ' + played.length + '). Add lineups in Our games.</div>' : '') + '</div>';
+  }
   function matchesView() {
     if (ui.mview === 'league' && S.league) return viewSwitch() + leagueView();
+    if (ui.mview === 'stats') return viewSwitch() + statsView();
     return viewSwitch() + ourGamesView();
   }
   function viewSwitch() {
-    return '<div class="seg" style="margin-bottom:18px"><button data-act="mview" data-v="ours" class="' + (ui.mview !== 'league' ? 'on' : '') + '">Our games</button><button data-act="mview" data-v="league" class="' + (ui.mview === 'league' ? 'on' : '') + '">League</button></div>';
+    return '<div class="seg" style="margin-bottom:18px"><button data-act="mview" data-v="ours" class="' + (ui.mview !== 'league' && ui.mview !== 'stats' ? 'on' : '') + '">Our games</button><button data-act="mview" data-v="stats" class="' + (ui.mview === 'stats' ? 'on' : '') + '">Stats</button><button data-act="mview" data-v="league" class="' + (ui.mview === 'league' ? 'on' : '') + '">League</button></div>';
   }
   function todayISO() { var t = new Date(); return t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2); }
   function upcoming(m) { return !!m.date && m.date > todayISO(); }
@@ -567,7 +587,7 @@
   function render() {
     stopLoop();
     document.body.classList.toggle('full', ui.full);
-    Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.tab === ui.tab); });
+    Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.tab === (ui.tab === 'tactics' && ui.boardMode ? 'board' : ui.tab)); });
     document.getElementById('meta').textContent = '';
     var app = document.getElementById('app');
     if (ui.tab === 'lineup') app.innerHTML = lineupView();
@@ -748,7 +768,22 @@
   }
 
   // ---------- tactics ----------
-  function play() { return S.plays[ui.ptype]; }
+  function play() { return S.plays[ui.ptype] || S.plays.longthrow; }
+  function newBoard(n) {
+    return { title: 'Board ' + n, note: '', board: true, steps: [st('Start', [[4, 34], [22, 20], [22, 48], [40, 10], [38, 34], [40, 58], [49, 34]], [52.5, 34], [[101, 34], [83, 20], [83, 48], [65, 10], [67, 34], [65, 58], [56, 34]])] };
+  }
+  function boardKeys() { return (S.boardList || []).filter(function (k) { return S.plays[k]; }); }
+  function openBoardTab() {
+    S.boardList = boardKeys();
+    if (!S.boardList.length) { var k0 = 'board_' + uid(); S.plays[k0] = newBoard(1); S.boardList.push(k0); save(); }
+    if (!ui.boardMode || S.boardList.indexOf(ui.ptype) === -1) { ui.lastPtype = S.plays[ui.ptype] && !S.plays[ui.ptype].board ? ui.ptype : ui.lastPtype; ui.ptype = S.boardList[0]; }
+    ui.boardMode = true; ui.tab = 'tactics'; ui.edit = true;
+  }
+  function boardPicker() {
+    return '<div class="types" style="flex-wrap:wrap">' + boardKeys().map(function (k) {
+      return '<button data-act="pickboard" data-k="' + k + '" class="' + (ui.ptype === k ? 'on' : '') + '">' + esc(S.plays[k].title) + '</button>';
+    }).join('') + '<button data-act="newboard">+ New</button></div>';
+  }
   function boardNames() {
     var src = S.defaultLineup || S.lineup;
     var roles = FORMS[src.formation || '231'].roles;
@@ -765,7 +800,7 @@
   }
 
   var FOCUS = { when: 'Wed, Jan 6', title: 'Communication', items: [
-    ['Defense', 'Call out your marker. Stand behind your man. Touch tight when he gets close.'],
+    ['Defense', 'Call out your marker. Stand behind your man. Touch tight when he gets close. Spot their danger players and give them no space.'],
     ['Offense', 'Talk about every pass. Call for it when you are open.']
   ] };
   function focusCard() {
@@ -795,15 +830,15 @@
           '</div>' +
         '</div>' +
         '<section class="tside">' +
-          focusCard() + '<div class="types">' + tabs + '</div>' + variants +
+          (ui.boardMode ? boardPicker() : focusCard() + '<div class="types">' + tabs + '</div>' + variants) +
           '<div>' +
             (ui.edit ? '<input type="text" data-act="title" value="' + esc(p.title) + '" style="width:100%;font-size:18px;font-weight:700" aria-label="Play title">'
               : '<h1 style="font-size:22px">' + esc(p.title) + (p.draft ? '<span class="draft">DRAFT</span>' : '') + '</h1>') +
-            '<div class="hint" style="margin-top:4px;white-space:pre-line">' + esc(p.note || '') + '</div>' +
+            (ui.edit ? '<textarea data-act="note" rows="4" placeholder="Notes" style="width:100%;margin-top:6px">' + esc(p.note || '') + '</textarea>' : '<div class="hint" style="margin-top:4px;white-space:pre-line">' + esc(p.note || '') + '</div>') +
             '</div>' +
           '<ol class="steps">' + steps + '</ol>' +
           (ui.edit ? '<div class="hint">Drag players and the ball to set this step. Tap a number to pick a step.</div>' +
-            '<div class="row"><button class="btn small" data-act="addstep">Add step</button><button class="btn small danger" data-act="delstep"' + (p.steps.length < 2 ? ' disabled' : '') + '>Delete</button><button class="btn small" data-act="resetplay">Reset</button></div>'
+            '<div class="row"><button class="btn small" data-act="addstep">Add step</button><button class="btn small danger" data-act="delstep"' + (p.steps.length < 2 ? ' disabled' : '') + '>Delete</button>' + (ui.boardMode ? '<button class="btn small danger" data-act="delboard">' + (ui.confirmBoard ? 'Tap again to delete board' : 'Delete board') + '</button>' : '<button class="btn small" data-act="resetplay">Reset</button>') + '</div>'
             : '<div class="row hint"><span><span style="color:var(--lime);font-weight:700">solid</span> = ball</span><span><span style="color:var(--text);font-weight:700">dashed</span> = run</span>' + (p.steps.some(function (x) { return x.opp; }) ? '<span><span style="color:var(--orange);font-weight:700">orange</span> = opponents</span>' : '') + (p.pairs ? '<span><span style="color:var(--orange);font-weight:700">dotted</span> = your man</span>' : '') + '</div>') +
           '<div class="row" style="margin-top:auto">' +
             '<button class="btn small" data-act="edit">' + (ui.edit ? 'Done editing' : 'Edit') + '</button>' +
@@ -957,7 +992,13 @@
   // ---------- events ----------
   document.getElementById('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    ui.tab = b.dataset.tab; ui.sel = null; ui.full = false; resetAnim(); render();
+    ui.sel = null; ui.full = false; resetAnim();
+    if (b.dataset.tab === 'board') openBoardTab();
+    else {
+      ui.tab = b.dataset.tab;
+      if (ui.boardMode) { ui.boardMode = false; ui.edit = false; ui.ptype = ui.lastPtype || 'longthrow'; }
+    }
+    render();
     if (ui.tab === 'matches') {
       fetch('/api/state', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
         if (!d || !Array.isArray(d.matches)) return;
@@ -1107,6 +1148,14 @@
         var pd = play(); if (pd.steps.length < 2) break;
         pd.steps.splice(ui.anim.from, 1); ui.anim.from = Math.max(0, ui.anim.from - 1); save(); render(); break;
       }
+      case 'pickboard': ui.ptype = d.k; ui.confirmBoard = false; resetAnim(); render(); break;
+      case 'newboard': { var nk = 'board_' + uid(); S.plays[nk] = newBoard(boardKeys().length + 1); S.boardList = boardKeys().concat([nk]); ui.ptype = nk; ui.edit = true; resetAnim(); save(); render(); break; }
+      case 'delboard': {
+        if (!ui.confirmBoard) { ui.confirmBoard = true; render(); break; }
+        ui.confirmBoard = false; delete S.plays[ui.ptype]; S.boardList = boardKeys();
+        if (!S.boardList.length) { var k1 = 'board_' + uid(); S.plays[k1] = newBoard(1); S.boardList.push(k1); }
+        ui.ptype = S.boardList[0]; resetAnim(); save(); render(); break;
+      }
       case 'resetplay': S.plays[ui.ptype] = seedPlays()[ui.ptype]; resetAnim(); save(); toast('Play reset'); render(); break;
     }
   });
@@ -1141,6 +1190,7 @@
     var act = e.target.getAttribute('data-act');
     if (act === 'steptext') { play().steps[Number(e.target.dataset.i)].text = e.target.value; save(); }
     if (act === 'title') { play().title = e.target.value; save(); }
+    if (act === 'note') { play().note = e.target.value; save(); }
     if (act === 'mopp') ui.mdraft.opp = e.target.value;
     if (act === 'mdate') ui.mdraft.date = e.target.value;
   });
