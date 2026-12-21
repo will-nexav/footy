@@ -112,7 +112,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 35,
+      v: 1, seedV: 36,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -157,6 +157,13 @@
     if ((out.seedV || 1) < 20) { out.plays.defense = seedPlays().defense; out.seedV = 20; }
     if ((out.seedV || 1) < 21) { out.plays.defense = seedPlays().defense; out.seedV = 21; }
     if ((out.seedV || 1) < 22) { out.plays.defense = seedPlays().defense; out.seedV = 22; }
+    if ((out.seedV || 1) < 36) {
+      if (!(out.matches || []).some(function (m) { return m.forTeam && m.date === '2027-01-13'; })) {
+        out.matches = out.matches || [];
+        out.matches.push({ id: 'guest-0113', forTeam: 'Dewitt Clinton Agents', note: 'Zain', opp: 'Casalu FC', date: '2027-01-13', us: 0, them: 0, goals: {}, assists: {} });
+      }
+      out.seedV = 36; out._dirty = true;
+    }
     if ((out.seedV || 1) < 35) { var s35 = seedPlays(); Object.keys(s35).forEach(function (k) { out.plays[k] = s35[k]; }); out.seedV = 35; out._dirty = true; }
     if ((out.seedV || 1) < 34) { out.plays.longthrow = seedPlays().longthrow; out.seedV = 34; out._dirty = true; }
     if ((out.seedV || 1) < 33) { out.plays.defense = seedPlays().defense; out.seedV = 33; out._dirty = true; }
@@ -315,7 +322,7 @@
   }
   function leaders() {
     var rows = {};
-    (S.matches || []).forEach(function (mt) {
+    (S.matches || []).filter(counts).forEach(function (mt) {
       ['goals', 'assists'].forEach(function (k) {
         Object.keys(mt[k] || {}).forEach(function (id) {
           var n = mt[k][id]; if (!n) return;
@@ -503,7 +510,7 @@
   }
   function luNames(lu) { lu.names = {}; lu.slots.concat(lu.squad || []).forEach(function (id) { var m = id && member(id); if (m) lu.names[id] = m.name; }); }
   function statsView() {
-    var played = (S.matches || []).filter(function (m) { return !upcoming(m); });
+    var played = (S.matches || []).filter(function (m) { return !upcoming(m) && counts(m); });
     var withLu = played.filter(function (m) { return m.lineup; }).length;
     var rows = S.members.map(function (p) {
       var apps = 0, g = 0, a = 0;
@@ -529,18 +536,25 @@
     return '<div class="seg" style="margin-bottom:18px"><button data-act="mview" data-v="ours" class="' + (ui.mview !== 'league' && ui.mview !== 'stats' ? 'on' : '') + '">Our games</button><button data-act="mview" data-v="stats" class="' + (ui.mview === 'stats' ? 'on' : '') + '">Stats</button><button data-act="mview" data-v="league" class="' + (ui.mview === 'league' ? 'on' : '') + '">League</button></div>';
   }
   function todayISO() { var t = new Date(); return t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2); }
+  function counts(m) { return !m.forTeam; }
   function upcoming(m) { return !!m.date && m.date > todayISO(); }
   function ourGamesView() {
-    var M = (S.matches || []).filter(function (m) { return !upcoming(m); }), w = 0, d = 0, l = 0, gf = 0, ga = 0;
+    var M = (S.matches || []).filter(function (m) { return !upcoming(m) && counts(m); }), w = 0, d = 0, l = 0, gf = 0, ga = 0;
     M.forEach(function (m) { gf += m.us; ga += m.them; if (m.us > m.them) w++; else if (m.us === m.them) d++; else l++; });
     var form = M.slice(-5).map(function (m) { var r = m.us > m.them ? 'W' : m.us === m.them ? 'D' : 'L'; return '<span class="fm fm-' + r + '">' + r + '</span>'; }).join('');
     var season = '<div class="panel pl-table">' +
       '<div class="pl-row pl-th"><span>Club</span><span>P</span><span>W</span><span>D</span><span>L</span><span>GF</span><span>GA</span><span>GD</span><span>Pts</span></div>' +
       '<div class="pl-row"><span class="pl-club">Here We Go FC</span><span>' + M.length + '</span><span>' + w + '</span><span>' + d + '</span><span>' + l + '</span><span>' + gf + '</span><span>' + ga + '</span><span>' + (gf - ga > 0 ? '+' : '') + (gf - ga) + '</span><span class="pl-pts">' + (w * 3 + d) + '</span></div>' +
       '<div class="pl-form"><span class="label">Form</span>' + (form || '<span class="hint">No games yet</span>') + '</div></div>';
-    var list = (S.matches || []).map(function (m, i) { return { m: m, n: i + 1 }; }).reverse().map(function (x) {
+    var gn = 0, list = (S.matches || []).map(function (m) { return { m: m, n: counts(m) ? ++gn : 0 }; }).reverse().map(function (x) {
       var m = x.m, open = ui.openGame === m.id, g = tally(m, 'goals'), a = tally(m, 'assists'), top = mvpTop(m);
       var res = m.us > m.them ? 'W' : m.us === m.them ? 'D' : 'L', soon = upcoming(m);
+      if (!counts(m)) {
+        return '<div class="fx fx-guest"><div class="fx-main" style="cursor:default">' +
+          '<div class="fx-meta"><span>' + (m.date ? esc(niceDate(m.date)) : '') + '</span><span class="guest-tag">Helping out' + (m.note ? ': ' + esc(m.note) : '') + '</span></div>' +
+          '<div class="fx-line"><span class="fx-team home">' + esc(m.forTeam) + '</span><span class="fx-score tbd">' + (soon ? 'vs' : m.us + '<i>-</i>' + m.them) + '</span><span class="fx-team away">' + esc(m.opp) + '</span></div>' +
+          '<div class="hint" style="margin-top:6px">Does not count for us. No lineup.</div></div></div>';
+      }
       return '<div class="fx' + (open ? ' open' : '') + '">' +
         '<button class="fx-main" data-act="opengame" data-id="' + m.id + '">' +
           '<div class="fx-meta"><span>Game ' + x.n + (m.date ? '  |  ' + esc(niceDate(m.date)) : '') + '</span>' + (soon ? '<span class="hint">Upcoming</span>' : '<span class="fm fm-' + res + '">' + res + '</span>') + '</div>' +
@@ -629,7 +643,7 @@
 
   function isWide() { return window.innerWidth >= 1200 && window.innerWidth / window.innerHeight > 1.3; }
   function nextGame() {
-    var up = (S.matches || []).filter(upcoming).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0];
+    var up = (S.matches || []).filter(function (m) { return upcoming(m) && counts(m); }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0];
     if (up) return { m: up };
     var f = nextFixture(); if (!f || f.date <= todayISO()) return null;
     return { f: f, opp: f.home === US ? f.away : f.home, date: f.date };

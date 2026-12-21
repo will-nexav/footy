@@ -319,3 +319,6 @@ textarea { background: #0f1512; color: inherit; border: 1px solid #ffffff22; bor
 .opp-grid .dz.on { background: #FF3B5C; border-color: #FF3B5C; color: #fff; }
 @keyframes dzPulse { 0%,100% { opacity: .9; } 50% { opacity: .25; } }
 .dz-ring { animation: dzPulse 1.4s ease-in-out infinite; }
+
+.fx-guest { opacity: .85; border-style: dashed; }
+.guest-tag { font-size: 11px; font-weight: 700; color: #7FD4FF; text-transform: uppercase; letter-spacing: .06em; }
