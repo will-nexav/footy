@@ -313,6 +313,10 @@
     var head = '<div class="mvp-head"><b>MVP vote</b><span class="hint">Anonymous. One vote per phone.</span></div>';
     if (!mine || ui.mvpChange) {
       var people = sortedMembers().slice().sort(function (a, b) { return (a.reserve ? 1 : 0) - (b.reserve ? 1 : 0); });
+      if (m.lineup) {
+        var pool = m.lineup.slots.concat(m.lineup.squad || []);
+        people = people.filter(function (p) { return pool.indexOf(p.id) !== -1; });
+      }
       return head + '<div class="chips">' + people.map(function (p) {
         return '<span class="chip' + (mine === p.id ? ' on' : '') + '"><button type="button" data-act="mvpvote" data-g="' + m.id + '" data-id="' + p.id + '">' + esc(p.name) + '</button></span>';
       }).join('') + '</div>';
@@ -413,8 +417,9 @@
   var LINES = { '231': [[6], [3, 4, 5], [1, 2], [0]], '321': [[6], [4, 5], [1, 2, 3], [0]] };
   function snapLineup() {
     var src = S.lineup, names = {};
-    src.slots.forEach(function (id) { var m = id && member(id); if (m) names[id] = m.name; });
-    return { formation: src.formation, slots: src.slots.slice(), names: names };
+    var squad = benchPlayers().concat(reservePlayers()).map(function (m) { return m.id; });
+    src.slots.concat(squad).forEach(function (id) { var m = id && member(id); if (m) names[id] = m.name; });
+    return { formation: src.formation, slots: src.slots.slice(), squad: squad, names: names };
   }
   function lineupMini(lu) {
     if (!lu) return '';
@@ -424,7 +429,7 @@
         var id = lu.slots[i], m = id && member(id), nm = m ? m.name : (id && lu.names[id]) || '-';
         return '<span class="mini-p"><b>' + esc(nm) + '</b><i>' + roles[i] + '</i></span>';
       }).join('') + '</div>';
-    }).join('') + '</div>';
+    }).join('') + (lu.squad && lu.squad.length ? '<div class="hint" style="margin-top:8px">Subs: ' + lu.squad.map(function (id) { var m = member(id); return esc(m ? m.name : lu.names[id] || '?'); }).join(', ') + '</div>' : '') + '</div>';
   }
   function matchesView() {
     if (ui.mview === 'league' && S.league) return viewSwitch() + leagueView();
