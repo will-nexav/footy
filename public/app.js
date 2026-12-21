@@ -760,7 +760,7 @@
 
   var FOCUS = { when: 'Wed, Jan 6', title: 'Communication', items: [
     ['Defense', 'Call out your marker. Stand behind your man. Touch tight when he gets close.'],
-    ['Offense', 'Points to come.']
+    ['Offense', 'Talk about every pass. Call for it when you are open.']
   ] };
   function focusCard() {
     return '<div class="focus"><div class="label">Focus for ' + FOCUS.when + '</div><b>' + FOCUS.title + '</b>' +
