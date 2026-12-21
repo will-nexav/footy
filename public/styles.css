@@ -254,3 +254,10 @@ select, input[type=text], input[type=number], input[type=date] { height: 46px; b
 .gb-icon { width: 26px; height: 26px; flex: none; }
 
 @media (max-width: 700px) { .lb-lineup { display: none; } }
+
+.lu-edit { display: flex; flex-direction: column; gap: 8px; }
+.lu-row { display: flex; align-items: center; gap: 10px; }
+.lu-row span { width: 44px; font-weight: 700; color: #B8F25C; font-size: 13px; }
+.lu-row select { flex: 1; height: 40px; border-radius: 10px; background: #0f1512; color: inherit; border: 1px solid #ffffff22; padding: 0 10px; font-size: 15px; }
+.form .lu-edit .lu-row { flex-direction: row; align-items: center; }
+.form .lu-edit .lu-row select { width: auto; }

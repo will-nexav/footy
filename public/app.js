@@ -434,6 +434,22 @@
       }).join('') + '</div>';
     }).join('') + (lu.squad && lu.squad.length ? '<div class="hint" style="margin-top:8px">Subs: ' + lu.squad.map(function (id) { var m = member(id); return esc(m ? m.name : lu.names[id] || '?'); }).join(', ') + '</div>' : '') + '</div>';
   }
+  function luEditor(lu) {
+    var roles = FORMS[lu.formation].roles, people = sortedMembers(), pool = lu.slots.concat(lu.squad || []);
+    var forms = '<div class="seg">' + Object.keys(FORMS).map(function (k) { return '<button type="button" data-act="luform" data-f="' + k + '" class="' + (lu.formation === k ? 'on' : '') + '">' + FORMS[k].label + '</button>'; }).join('') + '</div>';
+    var rows = roles.map(function (r, i) {
+      return '<label class="lu-row"><span>' + r + '</span><select data-act="lupick" data-i="' + i + '"><option value="">-</option>' + people.map(function (m) {
+        return '<option value="' + m.id + '"' + (lu.slots[i] === m.id ? ' selected' : '') + '>' + esc(m.name) + '</option>';
+      }).join('') + '</select></label>';
+    }).join('');
+    var subs = people.filter(function (m) { return lu.slots.indexOf(m.id) === -1; }).map(function (m) {
+      var on = (lu.squad || []).indexOf(m.id) !== -1;
+      return '<span class="chip' + (on ? ' on' : '') + '"><button type="button" data-act="lusub" data-id="' + m.id + '">' + esc(m.name) + '</button></span>';
+    }).join('');
+    return '<div class="lu-edit">' + forms + rows + '<span class="flabel" style="margin-top:6px">Subs who played</span><div class="chips">' + subs + '</div>' +
+      '<button type="button" class="btn small" data-act="ludone">Done</button></div>';
+  }
+  function luNames(lu) { lu.names = {}; lu.slots.concat(lu.squad || []).forEach(function (id) { var m = id && member(id); if (m) lu.names[id] = m.name; }); }
   function matchesView() {
     if (ui.mview === 'league' && S.league) return viewSwitch() + leagueView();
     return viewSwitch() + ourGamesView();
@@ -490,8 +506,8 @@
           '<div class="seg3"><button type="button" data-act="mmode" data-v="goals" class="' + (key === 'goals' ? 'on' : '') + '">Goals</button><button type="button" data-act="mmode" data-v="assists" class="' + (key === 'assists' ? 'on' : '') + '">Assists</button></div>' +
           '<div class="hint">Tap a player to add ' + (key === 'goals' ? 'a goal' : 'an assist') + '. ' + tot + (key === 'goals' ? ' of ' + f.us + ' goals' : (tot === 1 ? ' assist' : ' assists')) + ' added.</div>' +
           '<div class="chips">' + chips + '</div>' +
-          '<div class="form" style="gap:8px"><span class="flabel">Lineup</span>' + (f.lineup ? lineupMini(f.lineup) : '<div class="hint">' + (f.id ? 'No lineup saved for this game.' : 'The current lineup is saved with the game.') + '</div>') +
-            '<button type="button" class="btn small" data-act="uselineup">' + (f.lineup ? 'Replace with current lineup' : 'Use current lineup') + '</button></div>' +
+          '<div class="form" style="gap:8px"><span class="flabel">Lineup</span>' + (ui.luEdit && f.lineup ? luEditor(f.lineup) : (f.lineup ? lineupMini(f.lineup) : '<div class="hint">' + (f.id ? 'No lineup saved for this game.' : 'The current lineup is saved with the game.') + '</div>') +
+            '<div class="row"><button type="button" class="btn small" data-act="lubuild">' + (f.lineup ? 'Edit lineup' : 'Build lineup') + '</button><button type="button" class="btn small" data-act="uselineup">' + (f.lineup ? 'Replace with current' : 'Use current lineup') + '</button></div>') + '</div>' +
           '<button type="button" class="btn primary" data-act="savegame">' + (f.id ? 'Save changes' : 'Add game') + '</button>' +
           (f.id ? '<div class="row"><button type="button" class="btn small" data-act="cancelgame">Cancel</button><button type="button" class="btn small danger" data-act="delgame">' + (ui.confirmGame ? 'Tap again to delete' : 'Delete game') + '</button></div>' : '') +
         '</div>' + leaderboardHtml() +
@@ -987,7 +1003,11 @@
       case 'score': { var sd = ui.mdraft; sd[d.s] = Math.max(0, sd[d.s] + Number(d.d)); render(); break; }
       case 'mmode': ui.mmode = d.v; render(); break;
       case 'mview': ui.mview = d.v; render(); break;
-      case 'uselineup': ui.mdraft.lineup = snapLineup(); render(); break;
+      case 'uselineup': ui.mdraft.lineup = snapLineup(); ui.luEdit = false; render(); break;
+      case 'lubuild': if (!ui.mdraft.lineup) ui.mdraft.lineup = { formation: S.lineup.formation, slots: [null, null, null, null, null, null, null], squad: [], names: {} }; ui.luEdit = true; render(); break;
+      case 'ludone': ui.luEdit = false; render(); break;
+      case 'luform': ui.mdraft.lineup.formation = d.f; render(); break;
+      case 'lusub': { var lq = ui.mdraft.lineup; lq.squad = lq.squad || []; var qi = lq.squad.indexOf(d.id); if (qi === -1) lq.squad.push(d.id); else lq.squad.splice(qi, 1); luNames(lq); render(); break; }
       case 'openfx': ui.openFx = ui.openFx === d.id ? null : d.id; render(); break;
       case 'lscore': case 'lclear': {
         var fx = S.league.fixtures.filter(function (x) { return x.id === d.id; })[0]; if (!fx) break;
@@ -1000,19 +1020,19 @@
       case 'mvpvote': { var gm = S.matches.filter(function (x) { return x.id === d.g; })[0]; if (gm) sendVote(gm, d.id); break; }
       case 'chipadd': { var o1 = ui.mdraft[ui.mmode]; o1[d.id] = (o1[d.id] || 0) + 1; render(); break; }
       case 'chipsub': { var o2 = ui.mdraft[ui.mmode]; o2[d.id] = Math.max(0, (o2[d.id] || 0) - 1); if (!o2[d.id]) delete o2[d.id]; render(); break; }
-      case 'editgame': { var g0 = S.matches.filter(function (x) { return x.id === d.id; })[0]; if (g0) { ui.mdraft = clone(g0); ui.mdraft.goals = ui.mdraft.goals || {}; ui.mdraft.assists = ui.mdraft.assists || {}; ui.confirmGame = false; } render(); break; }
-      case 'cancelgame': ui.mdraft = freshMatch(); ui.confirmGame = false; render(); break;
+      case 'editgame': { var g0 = S.matches.filter(function (x) { return x.id === d.id; })[0]; if (g0) { ui.mdraft = clone(g0); ui.mdraft.goals = ui.mdraft.goals || {}; ui.mdraft.assists = ui.mdraft.assists || {}; ui.confirmGame = false; ui.luEdit = false; } render(); break; }
+      case 'cancelgame': ui.mdraft = freshMatch(); ui.confirmGame = false; ui.luEdit = false; render(); break;
       case 'delgame':
         if (!ui.confirmGame) { ui.confirmGame = true; render(); break; }
         S.matches = S.matches.filter(function (x) { return x.id !== ui.mdraft.id; });
-        ui.mdraft = freshMatch(); ui.confirmGame = false; save(); toast('Game deleted'); render(); break;
+        ui.mdraft = freshMatch(); ui.confirmGame = false; ui.luEdit = false; save(); toast('Game deleted'); render(); break;
       case 'savegame': {
         var g1 = clone(ui.mdraft), names = g1.names || {};
         ['goals', 'assists'].forEach(function (k) { Object.keys(g1[k]).forEach(function (id) { var mm = member(id); if (mm) names[id] = mm.name; }); });
         g1.names = names;
         if (g1.id) { S.matches = S.matches.map(function (x) { return x.id === g1.id ? g1 : x; }); toast('Game updated'); }
         else { g1.id = uid(); if (!g1.lineup) g1.lineup = snapLineup(); S.matches.push(g1); toast('Game ' + S.matches.length + ' added'); }
-        ui.mdraft = freshMatch(); ui.confirmGame = false; save(); render(); break;
+        ui.mdraft = freshMatch(); ui.confirmGame = false; ui.luEdit = false; save(); render(); break;
       }
 
       // tactics
@@ -1067,6 +1087,11 @@
 
   document.getElementById('app').addEventListener('change', function (e) {
     var act = e.target.getAttribute('data-act');
+    if (act === 'lupick' && ui.mdraft.lineup) {
+      var lu = ui.mdraft.lineup, id = e.target.value || null, i = Number(e.target.dataset.i);
+      if (id) { var was = lu.slots.indexOf(id); if (was !== -1) lu.slots[was] = null; lu.squad = (lu.squad || []).filter(function (x) { return x !== id; }); }
+      lu.slots[i] = id; luNames(lu); render();
+    }
   });
   document.getElementById('app').addEventListener('input', function (e) {
     var act = e.target.getAttribute('data-act');
