@@ -39,22 +39,23 @@
       st('GK to LCB. CDM stays central as the lane through the middle. If he is covered, back to the GK.', toLcb, [14, 9], oPress),
       st('LCB plays into the CDM in the middle. CDM is set to turn and switch it.', [[4, 34], [16, 9], [16, 59], [60, 6], [30, 33], [48, 60], [64, 32]], [30, 33], [[101, 34], [70, 22], [70, 44], [32, 16], [40, 32], [48, 48], [22, 16]]),
       st('CDM turns and switches it wide to the RCB.', [[6, 34], [18, 10], [20, 59], [64, 7], [32, 33], [50, 60], [66, 34]], [20, 59], [[101, 34], [66, 26], [68, 44], [34, 18], [38, 32], [44, 46], [26, 28]]),
-      st('RCB plays into the RM in space. RM looks inside for the CDM or the CF.', [[8, 34], [22, 12], [24, 57], [70, 10], [42, 36], [52, 60], [68, 38]], [52, 60], [[101, 34], [64, 30], [64, 48], [36, 21], [46, 32], [46, 54], [30, 30]]),
-      st('RM finds the CF (or the CDM). CF and LM attack.', [[8, 34], [24, 14], [26, 56], [78, 12], [46, 36], [56, 58], [70, 38]], [70, 38], [[101, 34], [76, 30], [72, 46], [40, 21], [50, 32], [50, 54], [32, 30]])
+      st('RCB plays into the RM. CDM stays central. RM looks for the CF down the line, or back to the CDM.', [[8, 34], [22, 12], [24, 57], [70, 10], [44, 34], [52, 60], [70, 50]], [52, 60], [[101, 34], [64, 30], [64, 48], [36, 21], [48, 32], [46, 56], [30, 30]]),
+      st('RM plays the CF down the line. LM attacks the box, CDM pushes up behind.', [[10, 34], [26, 14], [30, 56], [82, 14], [66, 36], [70, 61], [88, 61]], [88, 61], [[101, 34], [86, 40], [82, 52], [62, 16], [62, 34], [68, 56], [36, 30]]),
+      st('CF crosses: LM at the back post, or the CDM crashing in at the edge of the box.', [[10, 34], [28, 16], [32, 54], [96, 22], [86, 34], [78, 58], [94, 62]], [96, 22], [[101, 34], [94, 36], [92, 50], [90, 18], [80, 34], [84, 58], [40, 32]])
     ];
     var ltStart = [[16, 34], [94, 30], [84, 61], [92, 12], [84, 30], [80, 52], [96, 44]];
     var ltIn = [[18, 34], [95, 33], [84, 60], [95, 18], [85, 31], [92, 52], [97, 41]];
     return {
       longthrow: {
-        title: 'The Rory Delap', note: 'RM throws from off the pitch with a run up. Long throw into the box. CF inside near the goalie, RCB runs in, CDM on the rebound, LM cleans up the back post. LCB stays back.',
+        title: 'The Rory Delap', note: 'RM throws from off the pitch with a run up. CF at the front post, RCB crashes the middle, LM crashes the back post, CDM on the rebound. LCB stays back.',
         steps: [
-          st('RM sets up off the pitch with a run up. CF is inside the box near the goalie, RCB starts outside, CDM at the edge, LM wide at the back post. LCB stays back.', [[16, 34], [50, 34], [82, 44], [92, 10], [84, 30], [75, 69.8], [99, 36]], [76, 69.8]),
-          st('RM runs up and launches it into the box. RCB runs in to attack it, CF battles near the goalie.', [[18, 34], [52, 34], [93, 41], [95, 16], [85, 31], [84, 69.2], [99, 35]], [94, 38]),
-          st('Ball runs through to the back post: LM comes in and cleans it up.', [[18, 34], [52, 34], [95, 40], [99, 23], [86, 31], [84, 64], [99, 34]], [100, 24]),
-          st('Cleared or blocked: CDM is at the edge for the rebound.', [[18, 34], [52, 34], [95, 40], [99, 24], [86, 31], [84, 62], [99, 34]], [87, 30])
+          st('RM sets up off the pitch with a run up. CF at the front post, RCB starts outside the box, LM wide on the far side, CDM at the edge. LCB stays back.', [[16, 34], [50, 34], [82, 40], [90, 12], [84, 30], [75, 69.8], [100, 41]], [76, 69.8]),
+          st('RM launches it into the box. CF attacks the front post, RCB crashes the middle, LM crashes the back post.', [[18, 34], [52, 34], [95, 35], [97, 24], [85, 31], [84, 69.2], [101, 40]], [99, 38]),
+          st('Flicked on or missed: LM finishes at the back post, RCB follows in through the middle.', [[18, 34], [52, 34], [98, 34], [101, 29], [86, 31], [84, 64], [101, 40]], [102, 29]),
+          st('Cleared or blocked: CDM is at the edge for the rebound.', [[18, 34], [52, 34], [97, 35], [100, 28], [86, 31], [84, 62], [100, 40]], [87, 30])
         ]
       },
-      buildup: { title: 'Build up via CDM', note: 'CBs go wide, back to the GK as needed. CDM stays central as the passing lane. Switch it, then the wide man looks for the CDM or CF.', steps: viaCdm },
+      buildup: { title: 'Build up via CDM', note: 'CBs go wide, back to the GK as needed. CDM stays central as the passing lane. Switch it to the RM, who looks for the CF down the line or back to the CDM. CF crosses for the LM or the CDM crashing in.', steps: viaCdm },
       buildupGK: {
         title: 'Build up via GK', note: 'CBs wide, back to the GK as needed. If their attackers follow our CBs wide, the GK steps into the middle.',
         steps: [
@@ -63,7 +64,7 @@
           st('LCB plays it back to the GK.', [[4, 34], [16, 9], [16, 60], [38, 6], [30, 33], [48, 60], [64, 32]], [5, 34], [[101, 34], [70, 22], [70, 44], [32, 14], [34, 31], [48, 50], [19, 14]]),
           st('Their attackers follow our CBs wide. The middle is open: GK steps into the middle with it and draws their CM.', [[15, 34], [15, 8], [15, 60], [40, 6], [32, 30], [50, 60], [64, 34]], [16, 34], [[101, 34], [70, 22], [70, 44], [32, 14], [25, 33], [20, 55], [19, 13]]),
           st('GK plays into the free CDM, or switches to the free CB.', [[15, 34], [16, 9], [18, 60], [46, 6], [34, 31], [52, 60], [66, 34]], [34, 31], [[101, 34], [70, 22], [70, 44], [34, 15], [24, 34], [22, 56], [20, 14]]),
-          st('CDM turns and plays the RM. RM looks for the CDM or the CF.', [[12, 34], [20, 12], [22, 58], [62, 8], [40, 34], [56, 60], [68, 36]], [56, 60], [[101, 34], [66, 26], [68, 44], [38, 18], [32, 34], [30, 52], [26, 20]])
+          st('CDM turns and plays the RM. RM looks for the CF down the line, or back to the CDM.', [[12, 34], [20, 12], [22, 58], [62, 8], [40, 34], [56, 60], [68, 36]], [56, 60], [[101, 34], [66, 26], [68, 44], [38, 18], [32, 34], [30, 52], [26, 20]])
         ]
       },
       buildupR: {
@@ -73,8 +74,9 @@
           'GK to RCB. CDM stays central as the lane through the middle. If he is covered, back to the GK.',
           'RCB plays into the CDM in the middle. CDM is set to turn and switch it.',
           'CDM turns and switches it wide to the LCB.',
-          'LCB plays into the LM in space. LM looks inside for the CDM or the CF.',
-          'LM finds the CF (or the CDM). CF and RM attack.'
+          'LCB plays into the LM. CDM stays central. LM looks for the CF down the line, or back to the CDM.',
+          'LM plays the CF down the line. RM attacks the box, CDM pushes up behind.',
+          'CF crosses: RM at the back post, or the CDM crashing in at the edge of the box.'
         ])
       },
       defense: {
@@ -111,7 +113,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 29,
+      v: 1, seedV: 31,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -156,6 +158,8 @@
     if ((out.seedV || 1) < 20) { out.plays.defense = seedPlays().defense; out.seedV = 20; }
     if ((out.seedV || 1) < 21) { out.plays.defense = seedPlays().defense; out.seedV = 21; }
     if ((out.seedV || 1) < 22) { out.plays.defense = seedPlays().defense; out.seedV = 22; }
+    if ((out.seedV || 1) < 31) { out.plays.longthrow = seedPlays().longthrow; out.seedV = 31; out._dirty = true; }
+    if ((out.seedV || 1) < 30) { var s30 = seedPlays(); ['buildup', 'buildupGK', 'buildupR'].forEach(function (k) { out.plays[k] = s30[k]; }); out.seedV = 30; out._dirty = true; }
     if ((out.seedV || 1) < 29) { out.plays.defense = seedPlays().defense; out.seedV = 29; out._dirty = true; }
     if ((out.seedV || 1) < 28) { out.plays.buildupGK = seedPlays().buildupGK; out.seedV = 28; out._dirty = true; }
     if ((out.seedV || 1) < 27) { var s27 = seedPlays(); ['buildup', 'buildupGK', 'buildupR'].forEach(function (k) { out.plays[k] = s27[k]; }); out.seedV = 27; out._dirty = true; }
