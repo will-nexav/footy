@@ -78,13 +78,13 @@
         ])
       },
       defense: {
-        title: 'Man to man', note: '1. Call out your man and stand behind him. 2. Wait until they reach the halfway line, then go touch tight. 3. CDM protects the middle. Nobody gets dragged wide.',
+        title: 'Man to man', note: '1. Call out your man and stand behind him. 2. Wait until they reach the halfway line, then go touch tight. 3. CF jockeys between their CBs, no hard press. 4. CDM protects the middle. Nobody gets dragged wide.',
         pairs: [[1, 6], [3, 3], [4, 4], [5, 5]],
         steps: [
           st('Call out your man. Everyone shouts who they have, so nobody is free and nobody doubles up. Stand behind your man, goal side.', [[4, 34], [33, 32], [28, 40], [48, 14], [50, 33], [48, 54], [68, 34]], [76, 24], [[101, 34], [78, 24], [78, 44], [56, 12], [58, 32], [56, 56], [38, 32]]),
-          st('Ball is in their half: wait. Hold our shape a few yards behind your man. CF screens the pass into midfield. No press yet.', [[4, 34], [30, 31], [26, 40], [44, 15], [46, 33], [44, 53], [64, 31]], [74, 26], [[101, 34], [74, 26], [78, 44], [54, 12], [58, 32], [54, 56], [36, 32]]),
-          st('They reach the halfway line: go touch tight. CF presses the ball, everyone else gets right up on their man, still behind him.', [[4, 34], [32, 32], [27, 41], [49, 15], [52, 33], [49, 53], [60, 24]], [55, 28], [[101, 34], [55, 28], [76, 44], [54, 11], [57.5, 33], [54, 57], [37.5, 31]]),
-          st('Don\'t get dragged wide. Their wingers run to the touchline: LM and RM track from the inside, a step behind. CDM stays central on their CM and protects the middle. RCB holds the middle.', [[4, 34], [30, 35], [26, 41], [46, 8], [51, 33], [46, 60], [61, 23]], [56, 27], [[101, 34], [56, 27], [76, 44], [51, 2.5], [57, 33], [51, 65.5], [35.5, 37]])
+          st('Ball is in their half: wait. Hold our shape a few yards behind your man. CF sits between their CBs. No press yet.', [[4, 34], [30, 31], [26, 40], [44, 15], [46, 33], [44, 53], [70, 34]], [74, 26], [[101, 34], [74, 26], [78, 44], [54, 12], [58, 32], [54, 56], [36, 32]]),
+          st('They reach the halfway line: go touch tight. Everyone gets right up on their man, still behind him. CF does not press hard: he jockeys between their CBs and cuts the pass across.', [[4, 34], [32, 32], [27, 41], [49, 15], [52, 33], [49, 53], [63, 35]], [55, 28], [[101, 34], [55, 28], [76, 44], [54, 11], [57.5, 33], [54, 57], [37.5, 31]]),
+          st('Don\'t get dragged wide. Their wingers run to the touchline: LM and RM track from the inside, a step behind. CDM stays central on their CM and protects the middle. RCB holds the middle.', [[4, 34], [30, 35], [26, 41], [46, 8], [51, 33], [46, 60], [64, 35]], [56, 27], [[101, 34], [56, 27], [76, 44], [51, 2.5], [57, 33], [51, 65.5], [35.5, 37]])
         ]
       },
       longkick: {
@@ -111,7 +111,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 28,
+      v: 1, seedV: 29,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -156,6 +156,7 @@
     if ((out.seedV || 1) < 20) { out.plays.defense = seedPlays().defense; out.seedV = 20; }
     if ((out.seedV || 1) < 21) { out.plays.defense = seedPlays().defense; out.seedV = 21; }
     if ((out.seedV || 1) < 22) { out.plays.defense = seedPlays().defense; out.seedV = 22; }
+    if ((out.seedV || 1) < 29) { out.plays.defense = seedPlays().defense; out.seedV = 29; out._dirty = true; }
     if ((out.seedV || 1) < 28) { out.plays.buildupGK = seedPlays().buildupGK; out.seedV = 28; out._dirty = true; }
     if ((out.seedV || 1) < 27) { var s27 = seedPlays(); ['buildup', 'buildupGK', 'buildupR'].forEach(function (k) { out.plays[k] = s27[k]; }); out.seedV = 27; out._dirty = true; }
     if ((out.seedV || 1) < 26) { out.plays.defense = seedPlays().defense; out.seedV = 26; out._dirty = true; }
