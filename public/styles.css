@@ -75,7 +75,7 @@ main { padding: 24px 28px; }
 .sub { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px; background: var(--card); font-size: 15px; }
 .sub .pill { background: #2C3D34; color: #D6E2DA; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 6px; }
 .sub .x { margin-left: auto; background: none; border: none; color: var(--muted); font-size: 20px; width: 40px; height: 40px; }
-select, input[type=text], input[type=number] { height: 46px; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); padding: 0 12px; font-size: 15px; min-width: 0; }
+select, input[type=text], input[type=number], input[type=date] { height: 46px; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); padding: 0 12px; font-size: 15px; min-width: 0; }
 .mins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; font-size: 14px; }
 .mins div { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 6px 0; }
 .low { color: var(--orange); font-weight: 600; }
@@ -135,6 +135,9 @@ select, input[type=text], input[type=number] { height: 46px; border-radius: 10px
   main { padding: 16px 14px; }
 }
 @media (max-width: 560px) {
+  .top { height: auto; flex-wrap: wrap; padding: 10px 14px; }
+  .tabs { width: 100%; }
+  .tabs button { flex: 1; }
   .logo { font-size: 17px; }
   .meta { display: none; }
   .tabs button { padding: 10px 9px; font-size: 14px; }
@@ -162,3 +165,33 @@ select, input[type=text], input[type=number] { height: 46px; border-radius: 10px
 .inout button.maybe { background: #F2D45A; color: var(--bg); }
 .mb { color: #F2D45A; font-weight: 800; }
 .lt.mbt { color: #F2D45A; }
+
+/* Matches + leaderboard */
+.statrow { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; text-align: center; }
+.statrow b { display: block; font-family: 'Space Grotesk', sans-serif; font-size: 26px; margin-top: 4px; }
+.game { display: block; width: 100%; text-align: left; background: var(--card); border: 2px solid #2C3D34; border-radius: 12px; padding: 12px 14px; color: var(--text); margin-bottom: 10px; }
+.game.sel { border-color: var(--lime); }
+.game-top { display: flex; justify-content: space-between; align-items: baseline; }
+.game-n { font-weight: 600; color: var(--soft); font-size: 14px; }
+.game-score { display: flex; align-items: center; gap: 10px; font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; margin: 4px 0; }
+.res { font-size: 13px; padding: 3px 8px; border-radius: 6px; color: var(--bg); }
+.res-W { background: var(--lime); } .res-D { background: #F2D45A; } .res-L { background: var(--orange); }
+.game-line { font-size: 14px; color: var(--soft); margin-top: 2px; }
+.game-line b { color: var(--text); font-weight: 600; }
+.scorebox { display: flex; flex-direction: column; gap: 6px; }
+.stepper { display: flex; align-items: center; gap: 10px; }
+.stepper button { width: 48px; height: 48px; border-radius: 10px; border: 1px solid var(--line2); background: transparent; color: var(--text); font-size: 22px; font-weight: 700; }
+.stepper span { min-width: 36px; text-align: center; font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; border: 1px solid var(--line2); border-radius: 999px; overflow: hidden; }
+.chip button { height: 42px; padding: 0 14px; background: transparent; border: none; color: var(--text); font-size: 14px; font-weight: 600; }
+.chip.on { background: var(--lime); border-color: var(--lime); }
+.chip.on button { color: var(--bg); }
+.chip .chip-x { padding: 0 12px; border-left: 1px solid rgba(14,21,18,0.25); font-size: 18px; }
+.lb-row { display: grid; grid-template-columns: 34px 1fr 44px 44px; align-items: center; height: 40px; border-bottom: 1px solid var(--line); font-size: 15px; }
+.lb-head { height: 28px; }
+.lb-rank { color: var(--muted); font-weight: 700; }
+.lb-name { font-weight: 600; }
+.lb-n { text-align: right; font-family: 'Space Grotesk', sans-serif; font-weight: 700; }
+.lb-row.lb-top .lb-rank, .lb-row.lb-top .lb-n { color: var(--lime); }
+@media (max-width: 560px) { .statrow b { font-size: 20px; } }
