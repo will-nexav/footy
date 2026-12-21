@@ -31,15 +31,16 @@
   // Board order (2-3-1): GK, LCB, RCB, LM, CDM, RM, CF. Opponents: GK, two backs, wide, center, wide, striker.
   function seedPlays() {
     var o0 = [[101, 34], [78, 22], [78, 46], [54, 14], [52, 34], [54, 54], [36, 34]];
-    var start = [[4, 34], [14, 7], [14, 61], [40, 8], [30, 34], [44, 60], [62, 34]];
-    var toLcb = [[4, 34], [14, 9], [14, 60], [32, 6], [27, 22], [46, 60], [62, 32]];
-    var oPress = [[101, 34], [70, 22], [70, 44], [38, 14], [44, 30], [50, 50], [22, 11]];
+    var start = [[4, 34], [14, 7], [14, 61], [40, 8], [30, 34], [46, 60], [62, 34]];
+    var toLcb = [[4, 34], [14, 9], [14, 60], [36, 6], [30, 32], [46, 60], [62, 32]];
+    var oPress = [[101, 34], [70, 22], [70, 44], [38, 14], [42, 30], [50, 50], [21, 13]];
     var viaCdm = [
-      st('GK has it. Both CBs go wide.', start, [5, 34], o0),
-      st('GK to LCB. Make a triangle: LM wide, CDM in the pocket, ready to turn or play wide. Look to switch.', toLcb, [14, 8], oPress),
-      st('LCB plays into the CDM. LM goes wide and long. CDM is set to turn and switch it.', [[4, 34], [16, 9], [16, 59], [62, 6], [30, 32], [48, 60], [64, 32]], [30, 32], [[101, 34], [70, 22], [70, 44], [32, 16], [40, 30], [48, 48], [20, 22]]),
-      st('CDM turns and plays it wide to the RCB on the far side.', [[6, 34], [18, 10], [20, 58], [64, 7], [32, 30], [50, 60], [66, 34]], [20, 58], [[101, 34], [66, 26], [68, 44], [34, 18], [38, 32], [44, 46], [26, 28]]),
-      st('RCB plays into the RM in space. CF and LM attack.', [[8, 34], [22, 12], [26, 56], [70, 10], [36, 32], [52, 60], [70, 40]], [52, 60], [[101, 34], [64, 30], [64, 48], [36, 21], [41, 37], [46, 54], [30, 30]])
+      st('GK has it. LCB and RCB go wide. CDM stays central and shows for it as the passing lane.', start, [5, 34], o0),
+      st('GK to LCB. CDM stays central as the lane through the middle. If he is covered, back to the GK.', toLcb, [14, 9], oPress),
+      st('LCB plays into the CDM in the middle. CDM is set to turn and switch it.', [[4, 34], [16, 9], [16, 59], [60, 6], [30, 33], [48, 60], [64, 32]], [30, 33], [[101, 34], [70, 22], [70, 44], [32, 16], [40, 32], [48, 48], [22, 16]]),
+      st('CDM turns and switches it wide to the RCB.', [[6, 34], [18, 10], [20, 59], [64, 7], [32, 33], [50, 60], [66, 34]], [20, 59], [[101, 34], [66, 26], [68, 44], [34, 18], [38, 32], [44, 46], [26, 28]]),
+      st('RCB plays into the RM in space. RM looks inside for the CDM or the CF.', [[8, 34], [22, 12], [24, 57], [70, 10], [42, 36], [52, 60], [68, 38]], [52, 60], [[101, 34], [64, 30], [64, 48], [36, 21], [46, 32], [46, 54], [30, 30]]),
+      st('RM finds the CF (or the CDM). CF and LM attack.', [[8, 34], [24, 14], [26, 56], [78, 12], [46, 36], [56, 58], [70, 38]], [70, 38], [[101, 34], [76, 30], [72, 46], [40, 21], [50, 32], [50, 54], [32, 30]])
     ];
     var ltStart = [[16, 34], [94, 30], [84, 61], [92, 12], [84, 30], [80, 52], [96, 44]];
     var ltIn = [[18, 34], [95, 33], [84, 60], [95, 18], [85, 31], [92, 52], [97, 41]];
@@ -53,36 +54,37 @@
           st('Cleared or blocked: CDM is at the edge for the rebound.', [[18, 34], [52, 34], [95, 40], [99, 24], [86, 31], [84, 62], [99, 34]], [87, 30])
         ]
       },
-      buildup: { title: 'Build up via CDM', note: 'Go wide. On the pass to a CB, make a triangle (CB, wide man, CDM in the pocket) and aim to switch.', steps: viaCdm },
+      buildup: { title: 'Build up via CDM', note: 'CBs go wide, back to the GK as needed. CDM stays central as the passing lane. Switch it, then the wide man looks for the CDM or CF.', steps: viaCdm },
       buildupGK: {
-        title: 'Build up via GK', note: 'If the CDM is covered, go back to the GK and switch it.',
+        title: 'Build up via GK', note: 'CBs wide, back to the GK as needed. If their attackers follow our CBs wide, the GK steps into the middle.',
         steps: [
-          st('GK has it. Both CBs go wide.', start, [5, 34], o0),
-          st('GK to LCB. Make a triangle: LM wide, CDM in the pocket, ready to turn or play wide. Look to switch.', toLcb, [14, 8], oPress),
-          st('CDM is covered. LCB plays it back to the GK to switch.', [[4, 34], [16, 9], [16, 59], [40, 6], [28, 24], [48, 60], [64, 32]], [5, 34], [[101, 34], [70, 22], [70, 44], [28, 16], [34, 30], [48, 48], [20, 22]]),
-          st('GK switches it to the RCB, out wide.', [[6, 34], [18, 10], [16, 58], [64, 7], [32, 32], [50, 60], [66, 34]], [16, 58], [[101, 34], [68, 26], [68, 44], [30, 18], [34, 30], [44, 46], [14, 30]]),
-          st('RCB plays into the RM in space. CF and LM attack.', [[8, 34], [22, 12], [22, 56], [70, 10], [36, 32], [52, 60], [70, 40]], [52, 60], [[101, 34], [64, 30], [64, 48], [36, 21], [40, 36], [46, 54], [22, 34]])
+          st('GK has it. Both CBs go wide, CDM central.', start, [5, 34], o0),
+          st('GK to LCB. He is pressed and the CDM is covered.', toLcb, [14, 9], [[101, 34], [70, 22], [70, 44], [38, 14], [34, 30], [50, 50], [19, 12]]),
+          st('LCB plays it back to the GK.', [[4, 34], [16, 9], [16, 60], [38, 6], [30, 33], [48, 60], [64, 32]], [5, 34], [[101, 34], [70, 22], [70, 44], [32, 14], [34, 31], [48, 50], [19, 14]]),
+          st('Their attackers follow our CBs wide. The middle is open: GK steps into the middle with it and draws their CM.', [[15, 34], [15, 8], [15, 60], [40, 6], [32, 30], [50, 60], [64, 34]], [16, 34], [[101, 34], [70, 22], [70, 44], [32, 14], [25, 33], [20, 55], [19, 13]]),
+          st('GK plays into the free CDM, or switches to the free CB.', [[15, 34], [16, 9], [18, 60], [46, 6], [34, 31], [52, 60], [66, 34]], [34, 31], [[101, 34], [70, 22], [70, 44], [34, 15], [24, 34], [22, 56], [20, 14]]),
+          st('CDM turns and plays the RM. RM looks for the CDM or the CF.', [[12, 34], [20, 12], [22, 58], [62, 8], [40, 34], [56, 60], [68, 36]], [56, 60], [[101, 34], [66, 26], [68, 44], [38, 18], [32, 34], [30, 52], [26, 20]])
         ]
       },
       buildupR: {
         title: 'Build up via CDM (mirror)', note: 'Same idea, starting on the right.',
         steps: mirrorSteps(viaCdm, [
-          'GK has it. Both CBs go wide.',
-          'GK to RCB. Make a triangle: RM wide, CDM in the pocket, ready to turn or play wide. Look to switch.',
-          'RCB plays into the CDM. RM goes wide and long. CDM is set to turn and switch it.',
-          'CDM turns and plays it wide to the LCB on the far side.',
-          'LCB plays into the LM in space. CF and RM attack.'
+          'GK has it. RCB and LCB go wide. CDM stays central and shows for it as the passing lane.',
+          'GK to RCB. CDM stays central as the lane through the middle. If he is covered, back to the GK.',
+          'RCB plays into the CDM in the middle. CDM is set to turn and switch it.',
+          'CDM turns and switches it wide to the LCB.',
+          'LCB plays into the LM in space. LM looks inside for the CDM or the CF.',
+          'LM finds the CF (or the CDM). CF and RM attack.'
         ])
       },
       defense: {
-        title: 'Man to man', note: '1. Stay in our shape, man to man. Call out who you have, stand behind your man, touch tight when he gets close. 2. Protect the middle: CDM on their CM, track wide players from the inside, don\'t follow them too wide. 3. No press until they get into our half.',
+        title: 'Man to man', note: '1. Call out your man and stand behind him. 2. Wait until they reach the halfway line, then go touch tight. 3. CDM protects the middle. Nobody gets dragged wide.',
         pairs: [[1, 6], [3, 3], [4, 4], [5, 5]],
         steps: [
-          st('Call out your man. Everyone shouts who they have ("I have 9", "LM, yours"), so nobody is free and nobody doubles up.', [[4, 34], [33, 32], [28, 40], [50, 13], [52, 33], [50, 55], [68, 34]], [76, 24], [[101, 34], [78, 24], [78, 44], [56, 12], [58, 32], [56, 56], [38, 32]]),
-          st('Stay in our shape. Inside it, everyone picks up the man in their area and stands behind him, goal side. CDM marks their CM and protects the middle, RCB holds the middle, CF sits between their CBs.', [[4, 34], [33, 32], [28, 40], [50, 13], [52, 33], [50, 55], [68, 34]], [76, 24], [[101, 34], [78, 24], [78, 44], [56, 12], [58, 32], [56, 56], [38, 32]]),
-          st('Protect the middle. Their wingers and striker drift wide: track them from the inside, don\'t follow them to the touchline. CDM stays central on their CM, RCB holds the middle.', [[4, 34], [27, 21], [28, 33], [44, 13], [51, 33], [45, 54], [68, 34]], [76, 44], [[101, 34], [78, 24], [78, 44], [50, 4], [58, 32], [52, 64], [32, 12]]),
-          st('Ball is still in their half: no press. Hold your man, CF screens the pass into midfield.', [[4, 34], [27, 21], [28, 33], [44, 13], [51, 33], [45, 54], [65, 30]], [74, 27], [[101, 34], [76, 26], [78, 44], [50, 4], [57, 33], [52, 64], [32, 12]]),
-          st('Their CB carries it into our half: now press. CF leads. Everyone else gets touch tight on their man as he gets close, still behind him, and keeps talking.', [[4, 34], [26, 21], [28, 33], [41, 13], [50, 34], [44, 54], [46, 22]], [50, 25], [[101, 34], [50, 25], [74, 44], [46, 5], [56, 34], [50, 62], [30, 14]], [[6, 1]])
+          st('Call out your man. Everyone shouts who they have, so nobody is free and nobody doubles up. Stand behind your man, goal side.', [[4, 34], [33, 32], [28, 40], [48, 14], [50, 33], [48, 54], [68, 34]], [76, 24], [[101, 34], [78, 24], [78, 44], [56, 12], [58, 32], [56, 56], [38, 32]]),
+          st('Ball is in their half: wait. Hold our shape a few yards behind your man. CF screens the pass into midfield. No press yet.', [[4, 34], [30, 31], [26, 40], [44, 15], [46, 33], [44, 53], [64, 31]], [74, 26], [[101, 34], [74, 26], [78, 44], [54, 12], [58, 32], [54, 56], [36, 32]]),
+          st('They reach the halfway line: go touch tight. CF presses the ball, everyone else gets right up on their man, still behind him.', [[4, 34], [32, 32], [27, 41], [49, 15], [52, 33], [49, 53], [60, 24]], [55, 28], [[101, 34], [55, 28], [76, 44], [54, 11], [57.5, 33], [54, 57], [37.5, 31]]),
+          st('Don\'t get dragged wide. Their wingers run to the touchline: LM and RM track from the inside, a step behind. CDM stays central on their CM and protects the middle. RCB holds the middle.', [[4, 34], [30, 35], [26, 41], [46, 8], [51, 33], [46, 60], [61, 23]], [56, 27], [[101, 34], [56, 27], [76, 44], [51, 2.5], [57, 33], [51, 65.5], [35.5, 37]])
         ]
       },
       longkick: {
@@ -109,7 +111,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 24,
+      v: 1, seedV: 28,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -154,6 +156,10 @@
     if ((out.seedV || 1) < 20) { out.plays.defense = seedPlays().defense; out.seedV = 20; }
     if ((out.seedV || 1) < 21) { out.plays.defense = seedPlays().defense; out.seedV = 21; }
     if ((out.seedV || 1) < 22) { out.plays.defense = seedPlays().defense; out.seedV = 22; }
+    if ((out.seedV || 1) < 28) { out.plays.buildupGK = seedPlays().buildupGK; out.seedV = 28; out._dirty = true; }
+    if ((out.seedV || 1) < 27) { var s27 = seedPlays(); ['buildup', 'buildupGK', 'buildupR'].forEach(function (k) { out.plays[k] = s27[k]; }); out.seedV = 27; out._dirty = true; }
+    if ((out.seedV || 1) < 26) { out.plays.defense = seedPlays().defense; out.seedV = 26; out._dirty = true; }
+    if ((out.seedV || 1) < 25) { out.plays.defense = seedPlays().defense; out.seedV = 25; out._dirty = true; }
     if ((out.seedV || 1) < 24) { out.members.forEach(function (m) { if (m.reserve && m.in) m.maybe = true; }); out.seedV = 24; out._dirty = true; }
     if ((out.seedV || 1) < 23) { out.plays.defense = seedPlays().defense; out.seedV = 23; }
     if (!out.lineup || !Array.isArray(out.lineup.slots)) out.lineup = base.lineup;
@@ -314,7 +320,7 @@
     return Object.keys(rows).map(function (k) { return rows[k]; }).sort(function (a, b) { return b.goals - a.goals || b.assists - a.assists || a.name.localeCompare(b.name); });
   }
   var JERSEY = '<svg class="jsy" viewBox="0 0 64 60" aria-hidden="true"><path class="jb" d="M23 3 L11 7.5 L1.5 20 L10.5 28.5 L16 24 L16 57 L48 57 L48 24 L53.5 28.5 L62.5 20 L53 7.5 L41 3 C39 8 36 10.5 32 10.5 C28 10.5 25 8 23 3 Z"/><path class="jc" d="M23 3 C25 8 28 10.5 32 10.5 C36 10.5 39 8 41 3" /><path class="js" d="M11 7.5 L1.5 20 L10.5 28.5 L16 24 M53 7.5 L62.5 20 L53.5 28.5 L48 24"/></svg>';
-  var BOOT = '<svg class="gb-icon" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="bootG" x1="0.1" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="#FFF6CF"/><stop offset=".25" stop-color="#F6D262"/><stop offset=".6" stop-color="#C99322"/><stop offset="1" stop-color="#6E470A"/></linearGradient><linearGradient id="bootS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C08A1E"/><stop offset="1" stop-color="#5E3D08"/></linearGradient><linearGradient id="bootP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3a"/><stop offset=".25" stop-color="#1c1c1c"/><stop offset="1" stop-color="#0c0c0c"/></linearGradient></defs><path d="M12 53 L52 53 L55 62 L9 62 Z" fill="url(#bootP)"/><path d="M12 53 L52 53 L52.6 54.6 L11.4 54.6 Z" fill="#555"/><path d="M24 38 C24.5 45 26.5 50 29 53 H37 C35 49 34.6 44 35 37 Z" fill="url(#bootS)"/><g transform="translate(1 -6) rotate(-16 34 36)"><path d="M9.5 17 C10 15 11.2 14 13.5 14 L19.5 14 C22 14 23 15.5 24.2 18 C26.5 22.5 30.5 25.5 37 27.3 L50.5 30.8 C57 32.6 60.5 35.8 60.5 39.8 C60.5 42.6 58.6 44 55.6 44 L11 44 C8.2 44 6.6 42.2 6.6 39.2 C6.6 32 7.4 23 9.5 17 Z" fill="url(#bootG)" stroke="#7a520c" stroke-width=".5"/><path d="M6.8 40.5 H60.3 C60 43 58.4 44 55.6 44 H11 C8.6 44 7.1 42.7 6.8 40.5 Z" fill="url(#bootS)"/><g fill="#5E3D08"><path d="M11 44 h4 l-.6 3.2 h-2.8z"/><path d="M19 44 h4 l-.6 3.2 h-2.8z"/><path d="M41 44 h4 l-.6 3.2 h-2.8z"/><path d="M51 44 h4 l-.6 3.2 h-2.8z"/></g><path d="M24.2 18 C26.5 22.5 30.5 25.5 37 27.3" fill="none" stroke="#8a5c10" stroke-width="2.8" stroke-linecap="round"/><g stroke="#FFF6D8" stroke-width="1.3" stroke-linecap="round"><path d="M25.6 19.2 l-2.4 3.2"/><path d="M28.4 22.4 l-2.2 3.4"/><path d="M31.6 24.6 l-1.8 3.6"/><path d="M35 26.4 l-1.4 3.6"/></g><path d="M11 17.4 C11.6 16.2 12.4 15.6 14 15.6 L19 15.6" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.4" stroke-linecap="round"/><path d="M38 29.6 C44 31.2 50 32.6 55 34.6" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.5" stroke-linecap="round"/><path d="M10.4 22 C9.6 27 9.4 32 9.8 37" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/><path d="M16 34 C24 36 36 37 52 38" fill="none" stroke="#7a520c" stroke-opacity=".35" stroke-width="1"/></g></svg>';
+  var BOOT = '<svg class="gb-icon" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="bootG" x1="0.2" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#FFF4C8"/><stop offset=".22" stop-color="#F7D468"/><stop offset=".55" stop-color="#D19B2A"/><stop offset="1" stop-color="#7A500B"/></linearGradient><linearGradient id="bootS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B98419"/><stop offset="1" stop-color="#5A3907"/></linearGradient><linearGradient id="bootP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3b3b"/><stop offset=".2" stop-color="#1d1d1d"/><stop offset="1" stop-color="#090909"/></linearGradient></defs><path d="M14 54 H50 L53 62 H11 Z" fill="url(#bootP)"/><path d="M14 54 H50 L50.6 55.5 H13.4 Z" fill="#5a5a5a"/><path d="M40 40 C40.5 45.5 41.5 50.5 44 54 H34 C35.6 50 36.4 45.5 36.2 40 Z" fill="url(#bootS)"/><g transform="translate(2 4) rotate(26 40 38)"><path d="M4.5 36.5 C4 33 6.5 30.5 11 29.3 C17 27.8 22 25.6 26.5 22.4 C29.5 20.2 32.5 18.2 36 17.6 L40.5 17.4 C42.5 19.6 45 20.6 48 20.2 L53.8 19 C56.5 21.5 58.2 26 58.4 31.5 C58.5 34 57.8 36.2 56.5 37.8 L8 37.8 C6 37.8 4.7 37.4 4.5 36.5 Z" fill="url(#bootG)" stroke="#7a500b" stroke-width=".5"/><path d="M4.8 36.8 C5.5 38.6 7 39.4 9 39.4 L55.6 39.4 C57.2 39.4 58 38.6 58 37.4 L56.5 37.8 L8 37.8 C6.3 37.8 5.3 37.4 4.8 36.8 Z" fill="url(#bootS)"/><g fill="#5A3907"><path d="M12 39.3 h3.2 l-.7 3.2 h-1.8z"/><path d="M21 39.3 h3.2 l-.7 3.2 h-1.8z"/><path d="M30 39.3 h3.2 l-.7 3.2 h-1.8z"/><path d="M46 39.3 h3.6 l-.8 3.4 h-2z"/><path d="M53 39.3 h3.4 l-.8 3.4 h-1.8z"/></g><path d="M14.5 28 C13 31 12.6 34.5 13.4 37.6" fill="none" stroke="#9b6a12" stroke-width=".9" opacity=".7"/><path d="M25.5 23.2 C29 20.6 32.5 18.6 36 18 L40 17.8" fill="none" stroke="#8a5a0e" stroke-width="3.2" stroke-linecap="round"/><g stroke="#FFF7DA" stroke-width="1.1" stroke-linecap="round"><path d="M26.6 21.2 l1.6 2.8"/><path d="M29.6 19.6 l1.4 2.9"/><path d="M32.8 18.4 l1.1 3"/><path d="M36.2 17.6 l.8 3.1"/></g><path d="M40.5 17.4 C42.5 19.6 45 20.6 48 20.2 L53.8 19" fill="none" stroke="#6e4709" stroke-width="1.4" stroke-linecap="round"/><path d="M50 21 C53 24 54.5 29 54.6 37.6" fill="none" stroke="#9b6a12" stroke-width=".9" opacity=".7"/><path d="M18 34.5 C27 33 38 31.5 50 31.8" fill="none" stroke="#8a5a0e" stroke-width="1" opacity=".55"/><path d="M8 31.6 C12 29.8 18 28.4 24 24.6" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.4" stroke-linecap="round"/><path d="M55.4 23 C56.6 26 57 29 56.9 32" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.3" stroke-linecap="round"/></g></svg>';
   function leaderboardHtml() {
     var L = leaders(), played = (S.matches || []).filter(function (m) { return !upcoming(m); }).length;
     var hasA = L.some(function (r) { return r.assists; });
