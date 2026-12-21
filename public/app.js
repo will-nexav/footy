@@ -313,10 +313,12 @@
     });
     return Object.keys(rows).map(function (k) { return rows[k]; }).sort(function (a, b) { return b.goals - a.goals || b.assists - a.assists || a.name.localeCompare(b.name); });
   }
+  var JERSEY = '<svg class="jsy" viewBox="0 0 64 60" aria-hidden="true"><path class="jb" d="M23 3 L11 7.5 L1.5 20 L10.5 28.5 L16 24 L16 57 L48 57 L48 24 L53.5 28.5 L62.5 20 L53 7.5 L41 3 C39 8 36 10.5 32 10.5 C28 10.5 25 8 23 3 Z"/><path class="jc" d="M23 3 C25 8 28 10.5 32 10.5 C36 10.5 39 8 41 3" /><path class="js" d="M11 7.5 L1.5 20 L10.5 28.5 L16 24 M53 7.5 L62.5 20 L53.5 28.5 L48 24"/></svg>';
+  var BOOT = '<svg class="gb-icon" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="bootG" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#FFF3C4"/><stop offset=".3" stop-color="#F2C94C"/><stop offset=".7" stop-color="#C08A1E"/><stop offset="1" stop-color="#7A520C"/></linearGradient><linearGradient id="bootS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B07C18"/><stop offset="1" stop-color="#6E480A"/></linearGradient></defs><rect x="14" y="54" width="36" height="8" rx="1.5" fill="#161616"/><rect x="14" y="54" width="36" height="1.5" fill="#444"/><path d="M27 46 h10 l2 8 H25 z" fill="url(#bootS)"/><path d="M9.5 17 C10 15 11.2 14 13.5 14 L19.5 14 C22 14 23 15.5 24.2 18 C26.5 22.5 30.5 25.5 37 27.3 L50.5 30.8 C57 32.6 60.5 35.8 60.5 39.8 C60.5 42.6 58.6 44 55.6 44 L11 44 C8.2 44 6.6 42.2 6.6 39.2 C6.6 32 7.4 23 9.5 17 Z" fill="url(#bootG)" stroke="#8a5c10" stroke-width=".6"/><path d="M6.8 40.5 H60.3 C60 43 58.4 44 55.6 44 H11 C8.6 44 7.1 42.7 6.8 40.5 Z" fill="url(#bootS)"/><g fill="#6E480A"><path d="M11 44 h4 l-.6 3 h-2.8z"/><path d="M19 44 h4 l-.6 3 h-2.8z"/><path d="M40 44 h4 l-.6 3 h-2.8z"/><path d="M50 44 h4 l-.6 3 h-2.8z"/></g><path d="M24.2 18 C26.5 22.5 30.5 25.5 37 27.3" fill="none" stroke="#8a5c10" stroke-width="2.6" stroke-linecap="round"/><g stroke="#FFF6D8" stroke-width="1.3" stroke-linecap="round"><path d="M25.6 19.2 l-2.4 3.2"/><path d="M28.4 22.4 l-2.2 3.4"/><path d="M31.6 24.6 l-1.8 3.6"/><path d="M35 26.4 l-1.4 3.6"/></g><path d="M11 17.4 C11.6 16.2 12.4 15.6 14 15.6 L19 15.6" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round"/><path d="M38 29.6 C44 31.2 50 32.6 55 34.6" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.4" stroke-linecap="round"/><path d="M10.4 22 C9.6 27 9.4 32 9.8 37" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/></svg>';
   function leaderboardHtml() {
     var L = leaders(), played = (S.matches || []).filter(function (m) { return !upcoming(m); }).length;
     var hasA = L.some(function (r) { return r.assists; });
-    var head = '<div class="panel-head"><h2>Golden Boot</h2><span class="hint">' + played + ' games</span></div>';
+    var head = '<div class="panel-head"><h2 class="gb-title">' + BOOT + 'Golden Boot</h2><span class="hint">' + played + ' games</span></div>';
     if (!L.length) return '<div class="panel gb">' + head + '<div class="empty-note">No goals yet. Add games in Matches.</div></div>';
     var top = L[0], tied = L.filter(function (r) { return r.goals === top.goals; });
     var lead = '<div class="gb-lead"><div><div class="gb-tag">' + (tied.length > 1 ? 'Joint leaders' : 'Leader') + '</div><div class="gb-name">' + tied.map(function (r) { return esc(r.name); }).join(', ') + '</div></div>' +
@@ -612,8 +614,8 @@
       var sel = ui.sel && ui.sel.kind === 'slot' && ui.sel.i === i;
       var xy = f.xy[i];
       return '<button class="slot' + (sel ? ' sel' : '') + '" data-act="slot" data-i="' + i + '" style="left:' + xy[0] + '%;top:' + xy[1] + '%" aria-label="' + esc(f.roles[i] + (m ? ' ' + m.name : ' empty')) + '">' +
-        (m ? '<span class="token">' + esc(m.num || '?') + '</span><span class="tag">' + esc(m.name) + (m.maybe ? ' <span class="mb">?</span>' : '') + '</span>'
-           : '<span class="token empty">+</span><span class="tag">Pick</span>') +
+        (m ? '<span class="token' + (i === 0 ? ' gk' : '') + '">' + JERSEY + '<span class="jn">' + esc(m.num || '?') + '</span></span><span class="tag">' + esc(m.name) + (m.maybe ? ' <span class="mb">?</span>' : '') + '</span>'
+           : '<span class="token empty">' + JERSEY + '<span class="jn">+</span></span><span class="tag">Pick</span>') +
         '<span class="role">' + f.roles[i] + '</span>' +
         (bk ? '<span class="second">2nd: ' + esc(bk.name) + '</span>' : '') + '</button>';
     }).join('');
