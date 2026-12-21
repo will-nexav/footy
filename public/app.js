@@ -587,7 +587,7 @@
   function render() {
     stopLoop();
     document.body.classList.toggle('full', ui.full);
-    Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.tab === (ui.tab === 'tactics' && ui.boardMode ? 'board' : ui.tab)); });
+    Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.tab === ui.tab); });
     document.getElementById('meta').textContent = '';
     var app = document.getElementById('app');
     if (ui.tab === 'lineup') app.innerHTML = lineupView();
@@ -768,9 +768,15 @@
   }
 
   // ---------- tactics ----------
+  var OPP_ROLES = ['GK', 'RCB', 'LCB', 'RM', 'CM', 'LM', 'ST'];
+  function oppPanel() {
+    return '<div class="opp-panel"><div class="label">Their numbers</div><div class="opp-grid">' + OPP_ROLES.map(function (r, j) {
+      return '<label><span>' + r + '</span><input type="text" inputmode="numeric" maxlength="3" data-act="oppnum" data-j="' + j + '" value="' + esc((S.oppNums || [])[j] || '') + '" placeholder="#"></label>';
+    }).join('') + '</div></div>';
+  }
   function play() { return S.plays[ui.ptype] || S.plays.longthrow; }
   function newBoard(n) {
-    return { title: 'Board ' + n, note: '', board: true, steps: [st('Start', [[4, 34], [22, 20], [22, 48], [40, 10], [38, 34], [40, 58], [49, 34]], [52.5, 34], [[101, 34], [83, 20], [83, 48], [65, 10], [67, 34], [65, 58], [56, 34]])] };
+    return { title: 'Board ' + n, note: '', board: true, steps: [st('Start', [[4, 34], [22, 20], [22, 48], [40, 10], [36, 34], [40, 58], [47, 34]], [50, 34], [[101, 34], [83, 20], [83, 48], [65, 10], [69, 34], [65, 58], [58, 34]])] };
   }
   function boardKeys() { return (S.boardList || []).filter(function (k) { return S.plays[k]; }); }
   function openBoardTab() {
@@ -830,14 +836,14 @@
           '</div>' +
         '</div>' +
         '<section class="tside">' +
-          (ui.boardMode ? boardPicker() : focusCard() + '<div class="types">' + tabs + '</div>' + variants) +
+          (ui.boardMode ? '' : focusCard()) + '<div class="types">' + tabs + '<button data-act="boardmode" class="' + (ui.boardMode ? 'on' : '') + '">Board</button></div>' + (ui.boardMode ? boardPicker() : variants) +
           '<div>' +
             (ui.edit ? '<input type="text" data-act="title" value="' + esc(p.title) + '" style="width:100%;font-size:18px;font-weight:700" aria-label="Play title">'
               : '<h1 style="font-size:22px">' + esc(p.title) + (p.draft ? '<span class="draft">DRAFT</span>' : '') + '</h1>') +
             (ui.edit ? '<textarea data-act="note" rows="4" placeholder="Notes" style="width:100%;margin-top:6px">' + esc(p.note || '') + '</textarea>' : '<div class="hint" style="margin-top:4px;white-space:pre-line">' + esc(p.note || '') + '</div>') +
             '</div>' +
           '<ol class="steps">' + steps + '</ol>' +
-          (ui.edit ? '<div class="hint">Drag players and the ball to set this step. Tap a number to pick a step.</div>' +
+          (ui.edit ? (p.steps.some(function (x) { return x.opp; }) ? oppPanel() : '') + '<div class="hint">Drag players and the ball to set this step. Tap a number to pick a step.</div>' +
             '<div class="row"><button class="btn small" data-act="addstep">Add step</button><button class="btn small danger" data-act="delstep"' + (p.steps.length < 2 ? ' disabled' : '') + '>Delete</button>' + (ui.boardMode ? '<button class="btn small danger" data-act="delboard">' + (ui.confirmBoard ? 'Tap again to delete board' : 'Delete board') + '</button>' : '<button class="btn small" data-act="resetplay">Reset</button>') + '</div>'
             : '<div class="row hint"><span><span style="color:var(--lime);font-weight:700">solid</span> = ball</span><span><span style="color:var(--text);font-weight:700">dashed</span> = run</span>' + (p.steps.some(function (x) { return x.opp; }) ? '<span><span style="color:var(--orange);font-weight:700">orange</span> = opponents</span>' : '') + (p.pairs ? '<span><span style="color:var(--orange);font-weight:700">dotted</span> = your man</span>' : '') + '</div>') +
           '<div class="row" style="margin-top:auto">' +
@@ -872,7 +878,10 @@
     }
     if (p.steps.some(function (x) { return x.opp; })) {
       for (var j = 0; j < 7; j++) {
-        html += '<g class="pl" data-p="o' + j + '" style="cursor:' + (ui.edit ? 'grab' : 'default') + '"><circle r="2.5" fill="#F2A65A" stroke="#0E1512" stroke-width="0.4"></circle></g>';
+        var onum = (S.oppNums || [])[j], olab = onum ? String(onum) : OPP_ROLES[j];
+        html += '<g class="pl" data-p="o' + j + '" style="cursor:' + (ui.edit ? 'grab' : 'default') + '"><circle r="2.9" fill="#F2A65A" stroke="#0E1512" stroke-width="0.4"></circle>' +
+          '<text y="' + (onum ? 0.85 : 0.7) + '" text-anchor="middle" font-size="' + (onum ? 2.5 : olab.length > 2 ? 1.8 : 2.2) + '" font-weight="700" fill="#0E1512" font-family="Space Grotesk, sans-serif">' + esc(olab) + '</text>' +
+          (onum ? '<text y="4.6" text-anchor="middle" font-size="1.6" font-weight="700" fill="#F2A65A" font-family="Inter, sans-serif">' + OPP_ROLES[j] + '</text>' : '') + '</g>';
       }
     }
     html += '<g class="pl" data-p="ball" style="cursor:' + (ui.edit ? 'grab' : 'default') + '"><circle r="1.2" fill="#FFFFFF" stroke="#0E1512" stroke-width="0.35"></circle></g>';
@@ -993,11 +1002,7 @@
   document.getElementById('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     ui.sel = null; ui.full = false; resetAnim();
-    if (b.dataset.tab === 'board') openBoardTab();
-    else {
-      ui.tab = b.dataset.tab;
-      if (ui.boardMode) { ui.boardMode = false; ui.edit = false; ui.ptype = ui.lastPtype || 'longthrow'; }
-    }
+    ui.tab = b.dataset.tab;
     render();
     if (ui.tab === 'matches') {
       fetch('/api/state', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
@@ -1126,7 +1131,8 @@
       }
 
       // tactics
-      case 'ptype': ui.ptype = d.t; resetAnim(); render(); break;
+      case 'ptype': if (ui.boardMode) { ui.boardMode = false; ui.edit = false; } ui.ptype = d.t; resetAnim(); render(); break;
+      case 'boardmode': openBoardTab(); resetAnim(); render(); break;
       case 'playpause': {
         var a = ui.anim, p = play();
         if (a.playing) { a.playing = false; stopLoop(); render(); break; }
@@ -1191,6 +1197,7 @@
     if (act === 'steptext') { play().steps[Number(e.target.dataset.i)].text = e.target.value; save(); }
     if (act === 'title') { play().title = e.target.value; save(); }
     if (act === 'note') { play().note = e.target.value; save(); }
+    if (act === 'oppnum') { S.oppNums = S.oppNums || ['', '', '', '', '', '', '']; S.oppNums[Number(e.target.dataset.j)] = e.target.value.replace(/[^0-9]/g, '').slice(0, 3); save(); paintBoard(); }
     if (act === 'mopp') ui.mdraft.opp = e.target.value;
     if (act === 'mdate') ui.mdraft.date = e.target.value;
   });
