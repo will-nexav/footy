@@ -121,7 +121,7 @@
   var ui = {
     tab: 'lineup', sel: null, editId: null, draft: { name: '', num: '', positions: [], foot: 'R', longThrow: false, reserve: false }, confirmRemove: false,
     mode: 'starter',
-    mdraft: { id: null, opp: '', date: '', us: 0, them: 0, goals: {}, assists: {} }, mmode: 'goals', confirmGame: false,
+    mdraft: { id: null, opp: '', date: '', us: 0, them: 0, goals: {}, assists: {} }, mmode: 'goals', confirmGame: false, openGame: null, mvpChange: false,
     ptype: 'longthrow', edit: false, full: false,
     anim: { from: 0, prog: 0, playing: false, phase: 'move', t0: 0 }
   };
@@ -273,21 +273,77 @@
     var rows = L.map(function (r, i) {
       return '<div class="lb-row' + (i === 0 ? ' lb-top' : '') + '"><span class="lb-rank">' + (i + 1) + '</span><span class="lb-name">' + esc(r.name) + '</span><span class="lb-n">' + r.goals + '</span>' + (hasA ? '<span class="lb-n">' + r.assists + '</span>' : '') + '</div>';
     }).join('');
-    return '<div class="panel"><div class="panel-head"><h2>Leaderboard</h2><span class="hint">' + (S.matches || []).length + ' games</span></div>' +
+    return '<div class="panel"><div class="panel-head"><h2>Golden Boot</h2><span class="hint">' + (S.matches || []).length + ' games</span></div>' +
       (L.length ? '<div class="lb-row lb-head label"><span>#</span><span>Player</span><span class="lb-n">G</span>' + (hasA ? '<span class="lb-n">A</span>' : '') + '</div>' + rows
         : '<div class="empty-note">No goals yet. Add games in Matches.</div>') + '</div>';
   }
   function freshMatch() { return { id: null, opp: '', date: '', us: 0, them: 0, goals: {}, assists: {} }; }
+  var MVP_KEY = 'footy-mvp';
+  function myVotes() { try { return JSON.parse(localStorage.getItem(MVP_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function setMyVote(mid, pid) { var v = myVotes(); v[mid] = pid; try { localStorage.setItem(MVP_KEY, JSON.stringify(v)); } catch (e) { /* private mode */ } }
+  function mvpTop(m) {
+    var o = m.mvp || {}, ids = Object.keys(o).filter(function (k) { return o[k] > 0; });
+    if (!ids.length) return null;
+    ids.sort(function (a, b) { return o[b] - o[a]; });
+    var tied = ids.filter(function (k) { return o[k] === o[ids[0]]; });
+    return { names: tied.map(function (k) { return scorerName(m, k); }), n: o[ids[0]] };
+  }
+  function sendVote(m, pid) {
+    var prev = myVotes()[m.id];
+    if (prev === pid) { ui.mvpChange = false; render(); return; }
+    fetch('/api/vote', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ match: m.id, vote: pid, prev: prev || null }) })
+      .then(function (r) { if (!r.ok) throw new Error('vote'); return r.json(); })
+      .then(function (res) {
+        S.matches.forEach(function (x) { if (x.id === m.id) { x.mvp = res.mvp; x.names = x.names || {}; var mm = member(pid); if (mm) x.names[pid] = mm.name; } });
+        setMyVote(m.id, pid); ui.mvpChange = false; toast('Vote in. Thanks!'); render();
+      })
+      .catch(function () { toast('Could not send the vote. Try again.'); });
+  }
+  function mvpBlock(m) {
+    var mine = myVotes()[m.id], o = m.mvp || {}, total = 0;
+    Object.keys(o).forEach(function (k) { total += o[k]; });
+    var head = '<div class="mvp-head"><b>MVP vote</b><span class="hint">Anonymous. One vote per phone.</span></div>';
+    if (!mine || ui.mvpChange) {
+      var people = sortedMembers().slice().sort(function (a, b) { return (a.reserve ? 1 : 0) - (b.reserve ? 1 : 0); });
+      return head + '<div class="chips">' + people.map(function (p) {
+        return '<span class="chip' + (mine === p.id ? ' on' : '') + '"><button type="button" data-act="mvpvote" data-g="' + m.id + '" data-id="' + p.id + '">' + esc(p.name) + '</button></span>';
+      }).join('') + '</div>';
+    }
+    var ids = Object.keys(o).filter(function (k) { return o[k] > 0; }).sort(function (a, b) { return o[b] - o[a]; });
+    var max = ids.length ? o[ids[0]] : 1;
+    return head + '<div class="mvp-bars">' + ids.map(function (k) {
+      return '<div class="mvp-bar"><span class="mvp-name">' + esc(scorerName(m, k)) + (k === mine ? ' <span class="hint">(your vote)</span>' : '') + '</span>' +
+        '<span class="mvp-track"><span style="width:' + Math.round(o[k] / max * 100) + '%"></span></span><span class="mvp-n">' + o[k] + '</span></div>';
+    }).join('') + '</div><div class="row" style="margin-top:10px"><span class="hint">' + total + ' vote' + (total === 1 ? '' : 's') + '</span><button type="button" class="link" data-act="mvpchange">Change my vote</button></div>';
+  }
+  function freshMatch() { return { id: null, opp: '', date: '', us: 0, them: 0, goals: {}, assists: {} }; }
+  function niceDate(d) {
+    if (!d) return '';
+    var p = d.split('-'); if (p.length !== 3) return d;
+    var dt = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    return dt.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  }
   function matchesView() {
     var M = S.matches || [], w = 0, d = 0, l = 0, gf = 0, ga = 0;
     M.forEach(function (m) { gf += m.us; ga += m.them; if (m.us > m.them) w++; else if (m.us === m.them) d++; else l++; });
+    var form = M.slice(-5).map(function (m) { var r = m.us > m.them ? 'W' : m.us === m.them ? 'D' : 'L'; return '<span class="fm fm-' + r + '">' + r + '</span>'; }).join('');
+    var season = '<div class="panel pl-table">' +
+      '<div class="pl-row pl-th"><span>Club</span><span>P</span><span>W</span><span>D</span><span>L</span><span>GF</span><span>GA</span><span>GD</span><span>Pts</span></div>' +
+      '<div class="pl-row"><span class="pl-club">Here We Go FC</span><span>' + M.length + '</span><span>' + w + '</span><span>' + d + '</span><span>' + l + '</span><span>' + gf + '</span><span>' + ga + '</span><span>' + (gf - ga > 0 ? '+' : '') + (gf - ga) + '</span><span class="pl-pts">' + (w * 3 + d) + '</span></div>' +
+      '<div class="pl-form"><span class="label">Form</span>' + (form || '<span class="hint">No games yet</span>') + '</div></div>';
     var list = M.map(function (m, i) { return { m: m, n: i + 1 }; }).reverse().map(function (x) {
-      var m = x.m, res = m.us > m.them ? 'W' : m.us === m.them ? 'D' : 'L';
-      var g = tally(m, 'goals'), a = tally(m, 'assists');
-      return '<button class="game' + (ui.mdraft.id === m.id ? ' sel' : '') + '" data-act="editgame" data-id="' + m.id + '">' +
-        '<div class="game-top"><span class="game-n">Game ' + x.n + (m.opp ? ' vs ' + esc(m.opp) : '') + '</span>' + (m.date ? '<span class="hint">' + esc(m.date) + '</span>' : '') + '</div>' +
-        '<div class="game-score"><span class="res res-' + res + '">' + res + '</span><span>' + m.us + ' - ' + m.them + '</span></div>' +
-        (g ? '<div class="game-line"><b>Goals:</b> ' + g + '</div>' : '') + (a ? '<div class="game-line"><b>Assists:</b> ' + a + '</div>' : '') + '</button>';
+      var m = x.m, open = ui.openGame === m.id, g = tally(m, 'goals'), a = tally(m, 'assists'), top = mvpTop(m);
+      var res = m.us > m.them ? 'W' : m.us === m.them ? 'D' : 'L';
+      return '<div class="fx' + (open ? ' open' : '') + '">' +
+        '<button class="fx-main" data-act="opengame" data-id="' + m.id + '">' +
+          '<div class="fx-meta"><span>Game ' + x.n + (m.date ? '  |  ' + esc(niceDate(m.date)) : '') + '</span><span class="fm fm-' + res + '">' + res + '</span></div>' +
+          '<div class="fx-line"><span class="fx-team home">Here We Go FC</span><span class="fx-score">' + m.us + '<i>-</i>' + m.them + '</span><span class="fx-team away">' + esc(m.opp || 'Opponent') + '</span></div>' +
+          (g ? '<div class="fx-goals">' + g + '</div>' : '') +
+          (top ? '<div class="fx-mvp"><span class="mvp-badge">MVP</span>' + esc(top.names.join(' / ')) + '</div>' : '') +
+        '</button>' +
+        (open ? '<div class="fx-detail">' + (a ? '<div class="game-line"><b>Assists:</b> ' + a + '</div>' : '') + mvpBlock(m) +
+          '<div class="row" style="margin-top:12px"><button type="button" class="btn small" data-act="editgame" data-id="' + m.id + '">Edit game</button></div></div>' : '') +
+      '</div>';
     }).join('');
     var f = ui.mdraft, key = ui.mmode, tot = 0;
     Object.keys(f[key]).forEach(function (id) { tot += f[key][id]; });
@@ -301,11 +357,8 @@
       return '<div class="stepper"><button type="button" data-act="score" data-s="' + side + '" data-d="-1" aria-label="Minus">&minus;</button><span>' + f[side] + '</span><button type="button" data-act="score" data-s="' + side + '" data-d="1" aria-label="Plus">+</button></div>';
     };
     return '<div class="cols">' +
-      '<section class="side" style="min-width:0">' +
-        '<div class="panel"><div class="statrow">' +
-          [['P', M.length], ['W', w], ['D', d], ['L', l], ['GF', gf], ['GA', ga]].map(function (x) { return '<div><span class="label">' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('') +
-        '</div></div>' +
-        '<div class="panel"><div class="panel-head"><h2>Match history</h2><span class="hint">Tap a game to edit</span></div>' +
+      '<section class="side" style="min-width:0">' + season +
+        '<div class="panel"><div class="panel-head"><h2>Results</h2><span class="hint">Tap a result for details and MVP vote</span></div>' +
           (list || '<div class="empty-note">No games yet.</div>') + '</div>' +
       '</section>' +
       '<section class="side" style="flex:none;width:400px;max-width:100%">' +
@@ -319,7 +372,7 @@
           '<div class="chips">' + chips + '</div>' +
           '<button type="button" class="btn primary" data-act="savegame">' + (f.id ? 'Save changes' : 'Add game') + '</button>' +
           (f.id ? '<div class="row"><button type="button" class="btn small" data-act="cancelgame">Cancel</button><button type="button" class="btn small danger" data-act="delgame">' + (ui.confirmGame ? 'Tap again to delete' : 'Delete game') + '</button></div>' : '') +
-        '</div>' +
+        '</div>' + leaderboardHtml() +
       '</section></div>';
   }
 
@@ -696,6 +749,14 @@
   document.getElementById('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     ui.tab = b.dataset.tab; ui.sel = null; ui.full = false; resetAnim(); render();
+    if (ui.tab === 'matches') {
+      fetch('/api/state', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+        if (!d || !Array.isArray(d.matches)) return;
+        var fresh = {}; d.matches.forEach(function (m) { fresh[m.id] = m; });
+        (S.matches || []).forEach(function (m) { if (fresh[m.id]) { m.mvp = fresh[m.id].mvp; m.names = Object.assign({}, fresh[m.id].names, m.names); } });
+        if (ui.tab === 'matches') render();
+      }).catch(function () {});
+    }
   });
 
   document.getElementById('app').addEventListener('click', function (e) {
@@ -775,6 +836,9 @@
       // matches
       case 'score': { var sd = ui.mdraft; sd[d.s] = Math.max(0, sd[d.s] + Number(d.d)); render(); break; }
       case 'mmode': ui.mmode = d.v; render(); break;
+      case 'opengame': ui.openGame = ui.openGame === d.id ? null : d.id; ui.mvpChange = false; render(); break;
+      case 'mvpchange': ui.mvpChange = true; render(); break;
+      case 'mvpvote': { var gm = S.matches.filter(function (x) { return x.id === d.g; })[0]; if (gm) sendVote(gm, d.id); break; }
       case 'chipadd': { var o1 = ui.mdraft[ui.mmode]; o1[d.id] = (o1[d.id] || 0) + 1; render(); break; }
       case 'chipsub': { var o2 = ui.mdraft[ui.mmode]; o2[d.id] = Math.max(0, (o2[d.id] || 0) - 1); if (!o2[d.id]) delete o2[d.id]; render(); break; }
       case 'editgame': { var g0 = S.matches.filter(function (x) { return x.id === d.id; })[0]; if (g0) { ui.mdraft = clone(g0); ui.mdraft.goals = ui.mdraft.goals || {}; ui.mdraft.assists = ui.mdraft.assists || {}; ui.confirmGame = false; } render(); break; }
