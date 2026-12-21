@@ -771,8 +771,10 @@
   // ---------- tactics ----------
   var OPP_ROLES = ['GK', 'RCB', 'LCB', 'RM', 'CM', 'LM', 'ST'];
   function oppPanel() {
-    return '<div class="opp-panel"><div class="label">Their numbers</div><div class="opp-grid">' + OPP_ROLES.map(function (r, j) {
-      return '<label><span>' + r + '</span><input type="text" inputmode="numeric" maxlength="3" data-act="oppnum" data-j="' + j + '" value="' + esc((S.oppNums || [])[j] || '') + '" placeholder="#"></label>';
+    return '<div class="opp-panel"><div class="label">Their numbers  |  tap ! for a danger player</div><div class="opp-grid">' + OPP_ROLES.map(function (r, j) {
+      var dz = (S.oppDanger || [])[j];
+      return '<label><span>' + r + '</span><input type="text" inputmode="numeric" maxlength="3" data-act="oppnum" data-j="' + j + '" value="' + esc((S.oppNums || [])[j] || '') + '" placeholder="#">' +
+        '<button type="button" class="dz' + (dz ? ' on' : '') + '" data-act="oppdanger" data-j="' + j + '" aria-label="Mark ' + r + ' as danger player">!</button></label>';
     }).join('') + '</div></div>';
   }
   function play() { return S.plays[ui.ptype] || S.plays.longthrow; }
@@ -880,7 +882,9 @@
     if (p.steps.some(function (x) { return x.opp; })) {
       for (var j = 0; j < 7; j++) {
         var onum = (S.oppNums || [])[j], olab = onum ? String(onum) : OPP_ROLES[j];
-        html += '<g class="pl" data-p="o' + j + '" style="cursor:' + (ui.edit ? 'grab' : 'default') + '"><circle r="2.9" fill="#F2A65A" stroke="#0E1512" stroke-width="0.4"></circle>' +
+        var odz = (S.oppDanger || [])[j];
+        html += '<g class="pl" data-p="o' + j + '" style="cursor:' + (ui.edit ? 'grab' : 'default') + '">' + (odz ? '<circle r="4.2" fill="none" stroke="#FF3B5C" stroke-width="0.7" class="dz-ring"></circle>' : '') + '<circle r="2.9" fill="' + (odz ? '#FF6B6B' : '#F2A65A') + '" stroke="#0E1512" stroke-width="0.4"></circle>' +
+          (odz ? '<g transform="translate(2.6 -2.6)"><circle r="1.25" fill="#FF3B5C" stroke="#fff" stroke-width="0.25"></circle><text y="0.55" text-anchor="middle" font-size="1.6" font-weight="800" fill="#fff" font-family="Inter, sans-serif">!</text></g>' : '') +
           '<text y="' + (onum ? 0.85 : 0.7) + '" text-anchor="middle" font-size="' + (onum ? 2.5 : olab.length > 2 ? 1.8 : 2.2) + '" font-weight="700" fill="#0E1512" font-family="Space Grotesk, sans-serif">' + esc(olab) + '</text>' +
           (onum ? '<text y="4.6" text-anchor="middle" font-size="1.6" font-weight="700" fill="#F2A65A" font-family="Inter, sans-serif">' + OPP_ROLES[j] + '</text>' : '') + '</g>';
       }
@@ -1155,6 +1159,7 @@
         var pd = play(); if (pd.steps.length < 2) break;
         pd.steps.splice(ui.anim.from, 1); ui.anim.from = Math.max(0, ui.anim.from - 1); save(); render(); break;
       }
+      case 'oppdanger': { S.oppDanger = S.oppDanger || [false, false, false, false, false, false, false]; var dj = Number(d.j); S.oppDanger[dj] = !S.oppDanger[dj]; save(); render(); break; }
       case 'pickboard': ui.ptype = d.k; ui.confirmBoard = false; resetAnim(); render(); break;
       case 'newboard': { var nk = 'board_' + uid(); S.plays[nk] = newBoard(boardKeys().length + 1); S.boardList = boardKeys().concat([nk]); ui.ptype = nk; ui.edit = true; resetAnim(); save(); render(); break; }
       case 'delboard': {
