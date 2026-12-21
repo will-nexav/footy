@@ -74,13 +74,14 @@
         ])
       },
       defense: {
-        title: 'Man to man', note: '1. Stay in our shape, man to man. 2. Protect the middle: CDM on their CM, track wide players from the inside, don\'t follow them too wide. 3. No press until they get into our half.',
+        title: 'Man to man', note: '1. Stay in our shape, man to man. Call out who you have, stand behind your man, touch tight when he gets close. 2. Protect the middle: CDM on their CM, track wide players from the inside, don\'t follow them too wide. 3. No press until they get into our half.',
         pairs: [[1, 6], [3, 3], [4, 4], [5, 5]],
         steps: [
-          st('Stay in our shape. Inside it, everyone picks up the man in their area and stays goal side. CDM marks their CM and protects the middle, RCB holds the middle, CF sits between their CBs.', [[4, 34], [33, 32], [28, 40], [50, 13], [52, 33], [50, 55], [68, 34]], [76, 24], [[101, 34], [78, 24], [78, 44], [56, 12], [58, 32], [56, 56], [38, 32]]),
+          st('Call out your man. Everyone shouts who they have ("I have 9", "LM, yours"), so nobody is free and nobody doubles up.', [[4, 34], [33, 32], [28, 40], [50, 13], [52, 33], [50, 55], [68, 34]], [76, 24], [[101, 34], [78, 24], [78, 44], [56, 12], [58, 32], [56, 56], [38, 32]]),
+          st('Stay in our shape. Inside it, everyone picks up the man in their area and stands behind him, goal side. CDM marks their CM and protects the middle, RCB holds the middle, CF sits between their CBs.', [[4, 34], [33, 32], [28, 40], [50, 13], [52, 33], [50, 55], [68, 34]], [76, 24], [[101, 34], [78, 24], [78, 44], [56, 12], [58, 32], [56, 56], [38, 32]]),
           st('Protect the middle. Their wingers and striker drift wide: track them from the inside, don\'t follow them to the touchline. CDM stays central on their CM, RCB holds the middle.', [[4, 34], [27, 21], [28, 33], [44, 13], [51, 33], [45, 54], [68, 34]], [76, 44], [[101, 34], [78, 24], [78, 44], [50, 4], [58, 32], [52, 64], [32, 12]]),
           st('Ball is still in their half: no press. Hold your man, CF screens the pass into midfield.', [[4, 34], [27, 21], [28, 33], [44, 13], [51, 33], [45, 54], [65, 30]], [74, 27], [[101, 34], [76, 26], [78, 44], [50, 4], [57, 33], [52, 64], [32, 12]]),
-          st('Their CB carries it into our half: now press. CF leads, everyone else stays tight on their man.', [[4, 34], [26, 21], [28, 33], [41, 13], [50, 34], [44, 54], [46, 22]], [50, 25], [[101, 34], [50, 25], [74, 44], [46, 5], [56, 34], [50, 62], [30, 14]], [[6, 1]])
+          st('Their CB carries it into our half: now press. CF leads. Everyone else gets touch tight on their man as he gets close, still behind him, and keeps talking.', [[4, 34], [26, 21], [28, 33], [41, 13], [50, 34], [44, 54], [46, 22]], [50, 25], [[101, 34], [50, 25], [74, 44], [46, 5], [56, 34], [50, 62], [30, 14]], [[6, 1]])
         ]
       },
       longkick: {
@@ -107,7 +108,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 22,
+      v: 1, seedV: 23,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -152,6 +153,7 @@
     if ((out.seedV || 1) < 20) { out.plays.defense = seedPlays().defense; out.seedV = 20; }
     if ((out.seedV || 1) < 21) { out.plays.defense = seedPlays().defense; out.seedV = 21; }
     if ((out.seedV || 1) < 22) { out.plays.defense = seedPlays().defense; out.seedV = 22; }
+    if ((out.seedV || 1) < 23) { out.plays.defense = seedPlays().defense; out.seedV = 23; }
     if (!out.lineup || !Array.isArray(out.lineup.slots)) out.lineup = base.lineup;
     if (!Array.isArray(out.lineup.backups) || out.lineup.backups.length !== 7) out.lineup.backups = [null, null, null, null, null, null, null];
     delete out.lineup.subs;
@@ -682,6 +684,14 @@
     });
   }
 
+  var FOCUS = { when: 'Wed, Jan 6', title: 'Communication', items: [
+    ['Defense', 'Call out your marker. Stand behind your man. Touch tight when he gets close.'],
+    ['Offense', 'Points to come.']
+  ] };
+  function focusCard() {
+    return '<div class="focus"><div class="label">Focus for ' + FOCUS.when + '</div><b>' + FOCUS.title + '</b>' +
+      FOCUS.items.map(function (x) { return '<div class="focus-row"><span>' + x[0] + '</span><p>' + esc(x[1]) + '</p></div>'; }).join('') + '</div>';
+  }
   function tacticsView() {
     var p = play(), a = ui.anim;
     var steps = p.steps.map(function (s, i) {
@@ -705,7 +715,7 @@
           '</div>' +
         '</div>' +
         '<section class="tside">' +
-          '<div class="types">' + tabs + '</div>' + variants +
+          focusCard() + '<div class="types">' + tabs + '</div>' + variants +
           '<div>' +
             (ui.edit ? '<input type="text" data-act="title" value="' + esc(p.title) + '" style="width:100%;font-size:18px;font-weight:700" aria-label="Play title">'
               : '<h1 style="font-size:22px">' + esc(p.title) + (p.draft ? '<span class="draft">DRAFT</span>' : '') + '</h1>') +
