@@ -49,8 +49,8 @@
       longthrow: {
         title: 'The Rory Delap', note: 'RM throws from off the pitch with a run up. CF at the front post, RCB crashes the middle, LM crashes the back post, CDM on the rebound. LCB stays back.',
         steps: [
-          st('RM sets up off the pitch with a run up. CF at the front post, RCB starts outside the box, LM wide on the far side, CDM at the edge. LCB stays back.', [[16, 34], [50, 34], [82, 40], [90, 12], [84, 30], [75, 69.8], [100, 41]], [76, 69.8]),
-          st('RM launches it into the box. CF attacks the front post, RCB crashes the middle, LM crashes the back post.', [[18, 34], [52, 34], [95, 35], [97, 24], [85, 31], [84, 69.2], [101, 40]], [99, 38]),
+          st('RM sets up off the pitch, back and wide, for a diagonal run up. CF at the front post, RCB starts outside the box, LM wide on the far side, CDM at the edge. LCB stays back.', [[16, 34], [50, 34], [82, 40], [90, 12], [84, 30], [73, 72.6], [100, 41]], [74, 72.6]),
+          st('RM runs up diagonally to the line and launches it into the box. CF attacks the front post, RCB crashes the middle, LM crashes the back post.', [[18, 34], [52, 34], [95, 35], [97, 24], [85, 31], [84, 69.2], [101, 40]], [99, 38]),
           st('Flicked on or missed: LM finishes at the back post, RCB follows in through the middle.', [[18, 34], [52, 34], [98, 34], [101, 29], [86, 31], [84, 64], [101, 40]], [102, 29]),
           st('Cleared or blocked: CDM is at the edge for the rebound.', [[18, 34], [52, 34], [97, 35], [100, 28], [86, 31], [84, 62], [100, 40]], [87, 30])
         ]
@@ -113,7 +113,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 33,
+      v: 1, seedV: 34,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -158,6 +158,7 @@
     if ((out.seedV || 1) < 20) { out.plays.defense = seedPlays().defense; out.seedV = 20; }
     if ((out.seedV || 1) < 21) { out.plays.defense = seedPlays().defense; out.seedV = 21; }
     if ((out.seedV || 1) < 22) { out.plays.defense = seedPlays().defense; out.seedV = 22; }
+    if ((out.seedV || 1) < 34) { out.plays.longthrow = seedPlays().longthrow; out.seedV = 34; out._dirty = true; }
     if ((out.seedV || 1) < 33) { out.plays.defense = seedPlays().defense; out.seedV = 33; out._dirty = true; }
     if ((out.seedV || 1) < 32) { out.plays.defense = seedPlays().defense; out.seedV = 32; out._dirty = true; }
     if ((out.seedV || 1) < 31) { out.plays.longthrow = seedPlays().longthrow; out.seedV = 31; out._dirty = true; }
