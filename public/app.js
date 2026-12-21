@@ -108,7 +108,7 @@
 
   function freshState() {
     return {
-      v: 1, seedV: 23,
+      v: 1, seedV: 24,
       members: [],
       lineup: { formation: '231', slots: [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] },
       defaultLineup: null,
@@ -153,6 +153,7 @@
     if ((out.seedV || 1) < 20) { out.plays.defense = seedPlays().defense; out.seedV = 20; }
     if ((out.seedV || 1) < 21) { out.plays.defense = seedPlays().defense; out.seedV = 21; }
     if ((out.seedV || 1) < 22) { out.plays.defense = seedPlays().defense; out.seedV = 22; }
+    if ((out.seedV || 1) < 24) { out.members.forEach(function (m) { if (m.reserve && m.in) m.maybe = true; }); out.seedV = 24; out._dirty = true; }
     if ((out.seedV || 1) < 23) { out.plays.defense = seedPlays().defense; out.seedV = 23; }
     if (!out.lineup || !Array.isArray(out.lineup.slots)) out.lineup = base.lineup;
     if (!Array.isArray(out.lineup.backups) || out.lineup.backups.length !== 7) out.lineup.backups = [null, null, null, null, null, null, null];
@@ -283,7 +284,7 @@
     var rows = L.map(function (r, i) {
       return '<div class="lb-row' + (i === 0 ? ' lb-top' : '') + '"><span class="lb-rank">' + (i + 1) + '</span><span class="lb-name">' + esc(r.name) + '</span><span class="lb-n">' + r.goals + '</span>' + (hasA ? '<span class="lb-n">' + r.assists + '</span>' : '') + '</div>';
     }).join('');
-    return '<div class="panel"><div class="panel-head"><h2>Golden Boot</h2><span class="hint">' + (S.matches || []).length + ' games</span></div>' +
+    return '<div class="panel"><div class="panel-head"><h2 class="gb-title"><svg class="gb-icon" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="gbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE38A"/><stop offset=".55" stop-color="#E7B53A"/><stop offset="1" stop-color="#A8761A"/></linearGradient></defs><path d="M9 3h9v12.5c0 .8.5 1.4 1.3 1.6l6.2 1.6c2.2.6 3.5 2.3 3.5 4.3V25H3.5c-.8 0-1.5-.7-1.5-1.5v-1.7c0-.9.5-1.7 1.3-2L9 17V3z" fill="url(#gbg)"/><path d="M2 25.5h27v1.8c0 .9-.7 1.7-1.7 1.7H3.7C2.8 29 2 28.2 2 27.3z" fill="#8A5E12"/><path d="M12 9.5l4 1.5M12 12.5l4 1.5" stroke="#8A5E12" stroke-width="1.3" stroke-linecap="round"/></svg>Golden Boot</h2><span class="hint">' + (S.matches || []).filter(function (m) { return !upcoming(m); }).length + ' games</span></div>' +
       (L.length ? '<div class="lb-row lb-head label"><span>#</span><span>Player</span><span class="lb-n">G</span>' + (hasA ? '<span class="lb-n">A</span>' : '') + '</div>' + rows
         : '<div class="empty-note">No goals yet. Add games in Matches.</div>') + '</div>';
   }
@@ -617,7 +618,7 @@
           '<button class="btn" data-act="clear">Clear</button>' +
           '<button class="btn" data-act="loaddef"' + (S.defaultLineup ? '' : ' disabled') + '>Load Default</button>' +
           '<button class="btn primary" data-act="savedef">Save as Default</button>' +
-        '</div></div>' + nextGameCard() + panel + leaderboardHtml() +
+        '</div></div>' + (wide ? leaderboardHtml() + nextGameCard() + panel : nextGameCard() + panel + '<div class="lb-lineup">' + leaderboardHtml() + '</div>') +
       '</section></div>';
   }
 
@@ -1054,10 +1055,10 @@
     if (!ui.draft.positions.length) { toast('Pick at least one position'); return; }
     if (ui.editId) {
       var m = member(ui.editId);
-      if (m) { m.name = name; m.num = num; m.positions = ui.draft.positions.slice(); m.longThrow = !!ui.draft.longThrow; m.foot = ui.draft.foot || 'R'; m.reserve = !!ui.draft.reserve; delete m.pos; }
+      if (m) { m.name = name; m.num = num; m.positions = ui.draft.positions.slice(); m.longThrow = !!ui.draft.longThrow; m.foot = ui.draft.foot || 'R'; if (!!ui.draft.reserve && !m.reserve && m.in) m.maybe = true; m.reserve = !!ui.draft.reserve; delete m.pos; }
       toast('Player updated');
     } else {
-      S.members.push({ id: uid(), name: name, num: num, positions: ui.draft.positions.slice(), longThrow: !!ui.draft.longThrow, foot: ui.draft.foot || 'R', reserve: !!ui.draft.reserve, in: true });
+      S.members.push({ id: uid(), name: name, num: num, positions: ui.draft.positions.slice(), longThrow: !!ui.draft.longThrow, foot: ui.draft.foot || 'R', reserve: !!ui.draft.reserve, in: true, maybe: !!ui.draft.reserve });
       toast(name + ' added');
     }
     ui.editId = null; ui.confirmRemove = false; ui.draft = { name: '', num: '', positions: [], foot: 'R', longThrow: false, reserve: false };

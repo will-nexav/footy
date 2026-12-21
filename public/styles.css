@@ -249,3 +249,8 @@ select, input[type=text], input[type=number], input[type=date] { height: 46px; b
 
 .next-lu { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-color: #B8F25C55; }
 .next-lu b { display: block; font-size: 17px; margin: 2px 0; }
+
+.gb-title { display: flex; align-items: center; gap: 8px; }
+.gb-icon { width: 26px; height: 26px; flex: none; }
+
+@media (max-width: 700px) { .lb-lineup { display: none; } }
