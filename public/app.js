@@ -5,6 +5,7 @@
   // ---------- constants ----------
   var POS = ['GK', 'LCB', 'CB', 'RCB', 'CDM', 'LM', 'RM', 'CF'];
   var OLD_POS = { GK: ['GK'], DEF: ['LCB', 'RCB'], MID: ['CDM'], WIDE: ['LM', 'RM'], FWD: ['CF'], LCM: ['CDM'], RCM: ['CDM'] };
+  var ACTIVE_FORMS = ['231'];
   var FORMS = {
     '231': { label: '2-3-1', roles: ['GK', 'LCB', 'RCB', 'LM', 'CDM', 'RM', 'CF'], xy: [[50, 88], [30, 68], [70, 68], [17, 44], [50, 47], [83, 44], [50, 17]] },
     '321': { label: '3-2-1', roles: ['GK', 'LCB', 'CB', 'RCB', 'CDM', 'CDM', 'CF'], xy: [[50, 88], [18, 67], [50, 70], [82, 67], [32, 44], [68, 44], [50, 17]] }
@@ -182,7 +183,7 @@
     fetch('/api/state', { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('load'); return r.json(); })
       .then(function (d) {
-        if (d) { S = normalize(d); if (S._dirty) { delete S._dirty; save(); } }
+        if (d) { S = normalize(d); if (ACTIVE_FORMS.indexOf(S.lineup.formation) === -1) { arrange(ACTIVE_FORMS[0]); S.lineup.formation = ACTIVE_FORMS[0]; cleanSubs(); S._dirty = true; } if (S._dirty) { delete S._dirty; save(); } }
         else {
           var local = null;
           try { local = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (e) { local = null; }
@@ -198,11 +199,44 @@
       });
   }
 
+  function persisted() {
+    if (!ui.luGame) return S;
+    var g = gameById(ui.luGame); if (g) g.lineup = gameSnap();
+    var out = {}; Object.keys(S).forEach(function (k) { out[k] = S[k]; }); out.lineup = ui.mainLineup; return out;
+  }
+  function gameById(id) { return (S.matches || []).filter(function (x) { return x.id === id; })[0]; }
+  function gameSnap() { var lu = { formation: S.lineup.formation, slots: S.lineup.slots.slice(), squad: (ui.luSquad || []).filter(function (id) { return S.lineup.slots.indexOf(id) === -1; }) }; luNames(lu); return lu; }
+  function enterGameLineup(id) {
+    var g = gameById(id); if (!g) return;
+    ui.mainLineup = clone(S.lineup); ui.luGame = id;
+    var lu = g.lineup;
+    S.lineup = { formation: '231', slots: lu && lu.formation === '231' ? lu.slots.slice() : [null, null, null, null, null, null, null], backups: [null, null, null, null, null, null, null] };
+    ui.luSquad = lu ? (lu.squad || []).slice() : [];
+    ui.tab = 'lineup'; ui.sel = null; ui.mdraft = freshMatch(); ui.confirmGame = false;
+  }
+  function exitGameLineup(keep) {
+    var g = gameById(ui.luGame);
+    if (keep && g) g.lineup = gameSnap();
+    S.lineup = ui.mainLineup; ui.luGame = null; ui.mainLineup = null; ui.luSquad = null; ui.sel = null;
+    if (g) { ui.tab = 'matches'; ui.mview = 'ours'; ui.openGame = g.id; }
+  }
+  function gameModeCard() {
+    var g = gameById(ui.luGame); if (!g) return '';
+    var n = S.matches.indexOf(g) + 1;
+    var subs = sortedMembers().filter(function (m) { return S.lineup.slots.indexOf(m.id) === -1; }).map(function (m) {
+      var on = ui.luSquad.indexOf(m.id) !== -1;
+      return '<span class="chip' + (on ? ' on' : '') + '"><button type="button" data-act="lusub" data-id="' + m.id + '">' + esc(m.name) + '</button></span>';
+    }).join('');
+    return '<div class="panel game-mode"><div class="gm-top"><div><div class="label">Game ' + n + ' lineup</div><b>vs ' + esc(g.opp || 'Opponent') + '</b><div class="hint">' + esc(niceDate(g.date)) + (g.date && !upcoming(g) ? '  |  ' + g.us + '-' + g.them : '') + '</div></div>' +
+      '<div class="row"><button class="btn" data-act="lucancel">Cancel</button><button class="btn primary" data-act="ludone">Done</button></div></div>' +
+      '<div class="hint" style="margin:10px 0 6px">Tap a position on the pitch to pick who started. Then tap the subs who played:</div><div class="chips">' + subs + '</div></div>';
+  }
   function save() {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable */ }
+    var P = persisted();
+    try { localStorage.setItem(LS_KEY, JSON.stringify(P)); } catch (e) { /* storage unavailable */ }
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
-      fetch('/api/state', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(S) })
+      fetch('/api/state', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(persisted()) })
         .then(function (r) { if (!r.ok) throw new Error('save'); })
         .catch(function () { toast('Could not sync. Saved on this device.'); });
     }, 500);
@@ -229,13 +263,14 @@
   function member(id) { for (var i = 0; i < S.members.length; i++) if (S.members[i].id === id) return S.members[i]; return null; }
   function sortedMembers() { return S.members.slice().sort(function (a, b) { return (Number(a.num) || 999) - (Number(b.num) || 999) || a.name.localeCompare(b.name); }); }
   function starters() { return S.lineup.slots.filter(function (id) { return id && member(id) && member(id).in; }); }
+  function avail(m) { return ui.luGame ? true : m.in; }
   function benchPlayers() {
     var on = S.lineup.slots;
-    return sortedMembers().filter(function (m) { return m.in && !m.reserve && on.indexOf(m.id) === -1; });
+    return sortedMembers().filter(function (m) { return avail(m) && !m.reserve && on.indexOf(m.id) === -1; });
   }
   function reservePlayers() {
     var on = S.lineup.slots;
-    return sortedMembers().filter(function (m) { return m.in && m.reserve && on.indexOf(m.id) === -1; });
+    return sortedMembers().filter(function (m) { return avail(m) && m.reserve && on.indexOf(m.id) === -1; });
   }
   var FOOT = { R: 'Right', L: 'Left', B: 'Both' };
   function badges(m) {
@@ -279,14 +314,21 @@
     return Object.keys(rows).map(function (k) { return rows[k]; }).sort(function (a, b) { return b.goals - a.goals || b.assists - a.assists || a.name.localeCompare(b.name); });
   }
   function leaderboardHtml() {
-    var L = leaders();
+    var L = leaders(), played = (S.matches || []).filter(function (m) { return !upcoming(m); }).length;
     var hasA = L.some(function (r) { return r.assists; });
-    var rows = L.map(function (r, i) {
-      return '<div class="lb-row' + (i === 0 ? ' lb-top' : '') + '"><span class="lb-rank">' + (i + 1) + '</span><span class="lb-name">' + esc(r.name) + '</span><span class="lb-n">' + r.goals + '</span>' + (hasA ? '<span class="lb-n">' + r.assists + '</span>' : '') + '</div>';
+    var head = '<div class="panel-head"><h2>Golden Boot</h2><span class="hint">' + played + ' games</span></div>';
+    if (!L.length) return '<div class="panel gb">' + head + '<div class="empty-note">No goals yet. Add games in Matches.</div></div>';
+    var top = L[0], tied = L.filter(function (r) { return r.goals === top.goals; });
+    var lead = '<div class="gb-lead"><div><div class="gb-tag">' + (tied.length > 1 ? 'Joint leaders' : 'Leader') + '</div><div class="gb-name">' + tied.map(function (r) { return esc(r.name); }).join(', ') + '</div></div>' +
+      '<div class="gb-goals"><b>' + top.goals + '</b><span>goals</span></div></div>';
+    var rest = L.filter(function (r) { return r.goals !== top.goals; });
+    var rank = tied.length;
+    var rows = rest.map(function (r, i) {
+      var pos = i === 0 || r.goals !== rest[i - 1].goals ? tied.length + i + 1 : null;
+      if (pos) rank = pos;
+      return '<div class="lb-row"><span class="lb-rank r' + Math.min(rank, 4) + '">' + rank + '</span><span class="lb-name">' + esc(r.name) + '</span><span class="lb-n">' + r.goals + '</span>' + (hasA ? '<span class="lb-n lb-a">' + (r.assists || '') + '</span>' : '') + '</div>';
     }).join('');
-    return '<div class="panel"><div class="panel-head"><h2 class="gb-title"><svg class="gb-icon" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="gbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE38A"/><stop offset=".55" stop-color="#E7B53A"/><stop offset="1" stop-color="#A8761A"/></linearGradient></defs><path d="M9 3h9v12.5c0 .8.5 1.4 1.3 1.6l6.2 1.6c2.2.6 3.5 2.3 3.5 4.3V25H3.5c-.8 0-1.5-.7-1.5-1.5v-1.7c0-.9.5-1.7 1.3-2L9 17V3z" fill="url(#gbg)"/><path d="M2 25.5h27v1.8c0 .9-.7 1.7-1.7 1.7H3.7C2.8 29 2 28.2 2 27.3z" fill="#8A5E12"/><path d="M12 9.5l4 1.5M12 12.5l4 1.5" stroke="#8A5E12" stroke-width="1.3" stroke-linecap="round"/></svg>Golden Boot</h2><span class="hint">' + (S.matches || []).filter(function (m) { return !upcoming(m); }).length + ' games</span></div>' +
-      (L.length ? '<div class="lb-row lb-head label"><span>#</span><span>Player</span><span class="lb-n">G</span>' + (hasA ? '<span class="lb-n">A</span>' : '') + '</div>' + rows
-        : '<div class="empty-note">No goals yet. Add games in Matches.</div>') + '</div>';
+    return '<div class="panel gb">' + head + lead + (rows ? '<div class="lb-row lb-head label"><span></span><span>Player</span><span class="lb-n">G</span>' + (hasA ? '<span class="lb-n">A</span>' : '') + '</div>' + rows : '') + '</div>';
   }
   function freshMatch() { return { id: null, opp: '', date: '', us: 0, them: 0, goals: {}, assists: {} }; }
   var MVP_KEY = 'footy-mvp';
@@ -424,30 +466,20 @@
     src.slots.concat(squad).forEach(function (id) { var m = id && member(id); if (m) names[id] = m.name; });
     return { formation: src.formation, slots: src.slots.slice(), squad: squad, names: names };
   }
-  function lineupMini(lu) {
+  function lineupMini(lu, gm) {
     if (!lu) return '';
+    var G = (gm && gm.goals) || {}, A = (gm && gm.assists) || {};
+    function marks(id) {
+      var g = G[id] || 0, a = A[id] || 0;
+      return (g ? '<span class="mini-g">' + (g > 1 ? g + ' ' : '') + '<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4.2"/></svg></span>' : '') + (a ? '<span class="mini-a">' + (a > 1 ? a + ' ' : '') + 'A</span>' : '');
+    }
     var roles = FORMS[lu.formation].roles;
     return '<div class="mini"><div class="mini-head"><b>Lineup</b><span class="hint">' + FORMS[lu.formation].label + '</span></div>' + LINES[lu.formation].map(function (line) {
       return '<div class="mini-line">' + line.map(function (i) {
         var id = lu.slots[i], m = id && member(id), nm = m ? m.name : (id && lu.names[id]) || '-';
-        return '<span class="mini-p"><b>' + esc(nm) + '</b><i>' + roles[i] + '</i></span>';
+        return '<span class="mini-p"><b>' + esc(nm) + '</b>' + (id ? '<span class="mini-marks">' + marks(id) + '</span>' : '') + '<i>' + roles[i] + '</i></span>';
       }).join('') + '</div>';
-    }).join('') + (lu.squad && lu.squad.length ? '<div class="hint" style="margin-top:8px">Subs: ' + lu.squad.map(function (id) { var m = member(id); return esc(m ? m.name : lu.names[id] || '?'); }).join(', ') + '</div>' : '') + '</div>';
-  }
-  function luEditor(lu) {
-    var roles = FORMS[lu.formation].roles, people = sortedMembers(), pool = lu.slots.concat(lu.squad || []);
-    var forms = '<div class="seg">' + Object.keys(FORMS).map(function (k) { return '<button type="button" data-act="luform" data-f="' + k + '" class="' + (lu.formation === k ? 'on' : '') + '">' + FORMS[k].label + '</button>'; }).join('') + '</div>';
-    var rows = roles.map(function (r, i) {
-      return '<label class="lu-row"><span>' + r + '</span><select data-act="lupick" data-i="' + i + '"><option value="">-</option>' + people.map(function (m) {
-        return '<option value="' + m.id + '"' + (lu.slots[i] === m.id ? ' selected' : '') + '>' + esc(m.name) + '</option>';
-      }).join('') + '</select></label>';
-    }).join('');
-    var subs = people.filter(function (m) { return lu.slots.indexOf(m.id) === -1; }).map(function (m) {
-      var on = (lu.squad || []).indexOf(m.id) !== -1;
-      return '<span class="chip' + (on ? ' on' : '') + '"><button type="button" data-act="lusub" data-id="' + m.id + '">' + esc(m.name) + '</button></span>';
-    }).join('');
-    return '<div class="lu-edit">' + forms + rows + '<span class="flabel" style="margin-top:6px">Subs who played</span><div class="chips">' + subs + '</div>' +
-      '<button type="button" class="btn small" data-act="ludone">Done</button></div>';
+    }).join('') + (lu.squad && lu.squad.length ? '<div class="hint" style="margin-top:8px">Subs: ' + lu.squad.map(function (id) { var m = member(id); return esc(m ? m.name : lu.names[id] || '?') + marks(id); }).join(', ') + '</div>' : '') + '</div>';
   }
   function luNames(lu) { lu.names = {}; lu.slots.concat(lu.squad || []).forEach(function (id) { var m = id && member(id); if (m) lu.names[id] = m.name; }); }
   function matchesView() {
@@ -477,8 +509,8 @@
           (g ? '<div class="fx-goals">' + g + '</div>' : '') +
           (top && !soon ? '<div class="fx-mvp"><span class="mvp-badge">MVP</span>' + esc(top.names.join(' / ')) + '</div>' : '') +
         '</button>' +
-        (open ? '<div class="fx-detail">' + (a ? '<div class="game-line"><b>Assists:</b> ' + a + '</div>' : '') + (m.lineup ? lineupMini(m.lineup) : '<div class="hint">No lineup saved for this game. Edit the game to add one.</div>') + (soon ? '' : mvpBlock(m)) +
-          '<div class="row" style="margin-top:12px"><button type="button" class="btn small" data-act="editgame" data-id="' + m.id + '">Edit game</button></div></div>' : '') +
+        (open ? '<div class="fx-detail">' + (a ? '<div class="game-line"><b>Assists:</b> ' + a + '</div>' : '') + (m.lineup ? lineupMini(m.lineup, m) : '<div class="hint">No lineup saved for this game.</div>') + (soon ? '' : mvpBlock(m)) +
+          '<div class="row" style="margin-top:12px"><button type="button" class="btn small" data-act="editgame" data-id="' + m.id + '">Edit game</button><button type="button" class="btn small" data-act="golineup" data-id="' + m.id + '">' + (m.lineup ? 'Edit lineup' : 'Add lineup') + '</button></div></div>' : '') +
       '</div>';
     }).join('');
     var f = ui.mdraft, key = ui.mmode, tot = 0;
@@ -506,8 +538,7 @@
           '<div class="seg3"><button type="button" data-act="mmode" data-v="goals" class="' + (key === 'goals' ? 'on' : '') + '">Goals</button><button type="button" data-act="mmode" data-v="assists" class="' + (key === 'assists' ? 'on' : '') + '">Assists</button></div>' +
           '<div class="hint">Tap a player to add ' + (key === 'goals' ? 'a goal' : 'an assist') + '. ' + tot + (key === 'goals' ? ' of ' + f.us + ' goals' : (tot === 1 ? ' assist' : ' assists')) + ' added.</div>' +
           '<div class="chips">' + chips + '</div>' +
-          '<div class="form" style="gap:8px"><span class="flabel">Lineup</span>' + (ui.luEdit && f.lineup ? luEditor(f.lineup) : (f.lineup ? lineupMini(f.lineup) : '<div class="hint">' + (f.id ? 'No lineup saved for this game.' : 'The current lineup is saved with the game.') + '</div>') +
-            '<div class="row"><button type="button" class="btn small" data-act="lubuild">' + (f.lineup ? 'Edit lineup' : 'Build lineup') + '</button><button type="button" class="btn small" data-act="uselineup">' + (f.lineup ? 'Replace with current' : 'Use current lineup') + '</button></div>') + '</div>' +
+          (f.id ? '' : '<div class="hint">The current lineup is saved with the game.</div>') +
           '<button type="button" class="btn primary" data-act="savegame">' + (f.id ? 'Save changes' : 'Add game') + '</button>' +
           (f.id ? '<div class="row"><button type="button" class="btn small" data-act="cancelgame">Cancel</button><button type="button" class="btn small danger" data-act="delgame">' + (ui.confirmGame ? 'Tap again to delete' : 'Delete game') + '</button></div>' : '') +
         '</div>' + leaderboardHtml() +
@@ -554,7 +585,7 @@
   }
   function slotName(i) { return FORMS[S.lineup.formation].roles[i]; }
   function card(m, extra, sel) {
-    return '<button class="bench-card' + (sel ? ' sel' : '') + '" data-act="bench" data-id="' + m.id + '"><span class="num">' + esc(m.num || '?') + '</span><span class="who"><b>' + esc(m.name) + (m.maybe ? ' <span class="lt mbt">MAYBE</span>' : '') + '</b><span>' + esc(posText(m)) + (extra ? '  |  ' + extra : '') + '</span></span></button>';
+    return '<button class="bench-card' + (sel ? ' sel' : '') + '" data-act="bench" data-id="' + m.id + '"><span class="num">' + esc(m.num || '?') + '</span><span class="who"><b>' + esc(m.name) + (m.maybe && !ui.luGame ? ' <span class="lt mbt">MAYBE</span>' : '') + '</b><span>' + esc(posText(m)) + (extra ? '  |  ' + extra : '') + '</span></span></button>';
   }
 
   function isWide() { return window.innerWidth >= 1200 && window.innerWidth / window.innerHeight > 1.3; }
@@ -591,7 +622,7 @@
     var panel;
     if (ui.sel && ui.sel.kind === 'slot') {
       var i = ui.sel.i, mode = ui.mode, cur = S.lineup.slots[i], bk = backups[i];
-      var pool = sortedMembers().filter(function (m) { return m.in && m.id !== (mode === 'starter' ? cur : bk) && (mode === 'backup' ? m.id !== cur : S.lineup.slots.indexOf(m.id) === -1); });
+      var pool = sortedMembers().filter(function (m) { return avail(m) && m.id !== (mode === 'starter' ? cur : bk) && (mode === 'backup' ? m.id !== cur : S.lineup.slots.indexOf(m.id) === -1); });
       pool.sort(function (x, y) { return fitScore(y, i) - fitScore(x, i); });
       var reserves = pool.filter(function (m) { return m.reserve; });
       pool = pool.filter(function (m) { return !m.reserve; });
@@ -628,13 +659,13 @@
         '<div class="ln" style="left:27%;right:27%;top:2%;height:12.6%;border-top:none"></div>') +
         slots + '</section>' +
       '<section class="side">' +
-        '<div class="row spread"><div><div class="label">Formation</div><div class="seg" style="margin-top:8px">' +
-          Object.keys(FORMS).map(function (k) { return '<button data-act="form" data-f="' + k + '" class="' + (S.lineup.formation === k ? 'on' : '') + '">' + FORMS[k].label + '</button>'; }).join('') +
+        '<div class="row spread"><div><div class="label">Formation</div><div class="seg" style="margin-top:8px">' + (ACTIVE_FORMS.length < 2 ? '<span class="form-one">' + FORMS[S.lineup.formation].label + '</span>' : '') +
+          (ACTIVE_FORMS.length < 2 ? [] : ACTIVE_FORMS).map(function (k) { return '<button data-act="form" data-f="' + k + '" class="' + (S.lineup.formation === k ? 'on' : '') + '">' + FORMS[k].label + '</button>'; }).join('') +
         '</div></div><div class="row">' +
           '<button class="btn" data-act="clear">Clear</button>' +
-          '<button class="btn" data-act="loaddef"' + (S.defaultLineup ? '' : ' disabled') + '>Load Default</button>' +
-          '<button class="btn primary" data-act="savedef">Save as Default</button>' +
-        '</div></div>' + (wide ? leaderboardHtml() + nextGameCard() + panel : nextGameCard() + panel + '<div class="lb-lineup">' + leaderboardHtml() + '</div>') +
+          (ui.luGame ? '' : '<button class="btn" data-act="loaddef"' + (S.defaultLineup ? '' : ' disabled') + '>Load Default</button>' +
+          '<button class="btn primary" data-act="savedef">Save as Default</button>') +
+        '</div></div>' + (ui.luGame ? gameModeCard() + panel : wide ? nextGameCard() + leaderboardHtml() + panel : nextGameCard() + panel + '<div class="lb-lineup">' + leaderboardHtml() + '</div>') +
       '</section></div>';
   }
 
@@ -648,7 +679,7 @@
   function cleanSubs() {
     S.lineup.backups = S.lineup.backups.map(function (id, i) {
       var m = id && member(id);
-      return m && m.in && S.lineup.slots[i] !== id ? id : null;
+      return m && avail(m) && S.lineup.slots[i] !== id ? id : null;
     });
   }
 
@@ -1004,10 +1035,10 @@
       case 'mmode': ui.mmode = d.v; render(); break;
       case 'mview': ui.mview = d.v; render(); break;
       case 'uselineup': ui.mdraft.lineup = snapLineup(); ui.luEdit = false; render(); break;
-      case 'lubuild': if (!ui.mdraft.lineup) ui.mdraft.lineup = { formation: S.lineup.formation, slots: [null, null, null, null, null, null, null], squad: [], names: {} }; ui.luEdit = true; render(); break;
-      case 'ludone': ui.luEdit = false; render(); break;
-      case 'luform': ui.mdraft.lineup.formation = d.f; render(); break;
-      case 'lusub': { var lq = ui.mdraft.lineup; lq.squad = lq.squad || []; var qi = lq.squad.indexOf(d.id); if (qi === -1) lq.squad.push(d.id); else lq.squad.splice(qi, 1); luNames(lq); render(); break; }
+      case 'golineup': enterGameLineup(d.id); render(); window.scrollTo(0, 0); break;
+      case 'ludone': exitGameLineup(true); save(); toast('Lineup saved'); render(); break;
+      case 'lucancel': exitGameLineup(false); render(); break;
+      case 'lusub': { var qi = ui.luSquad.indexOf(d.id); if (qi === -1) ui.luSquad.push(d.id); else ui.luSquad.splice(qi, 1); save(); render(); break; }
       case 'openfx': ui.openFx = ui.openFx === d.id ? null : d.id; render(); break;
       case 'lscore': case 'lclear': {
         var fx = S.league.fixtures.filter(function (x) { return x.id === d.id; })[0]; if (!fx) break;
@@ -1087,11 +1118,6 @@
 
   document.getElementById('app').addEventListener('change', function (e) {
     var act = e.target.getAttribute('data-act');
-    if (act === 'lupick' && ui.mdraft.lineup) {
-      var lu = ui.mdraft.lineup, id = e.target.value || null, i = Number(e.target.dataset.i);
-      if (id) { var was = lu.slots.indexOf(id); if (was !== -1) lu.slots[was] = null; lu.squad = (lu.squad || []).filter(function (x) { return x !== id; }); }
-      lu.slots[i] = id; luNames(lu); render();
-    }
   });
   document.getElementById('app').addEventListener('input', function (e) {
     var act = e.target.getAttribute('data-act');
