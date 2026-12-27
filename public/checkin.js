@@ -75,5 +75,20 @@
     if (addNames([name])) { G.players[G.players.length - 1].at = Date.now(); keep(); }
     paint();
   });
+  // Host-only tab: hidden unless this browser turned it on. Five quick taps on the team name toggle it.
+  var HOST = 'footy-host', tab = document.querySelector('[data-tab="goodrec"]'), logo = document.querySelector('.logo'), taps = [];
+  function isHost() {
+    try { var v = localStorage.getItem(HOST); return v === '1' || (v === null && G.players.length > 0); } catch (e) { return false; }
+  }
+  tab.hidden = !isHost();
+  logo.addEventListener('click', function () {
+    var now = Date.now(); taps = taps.filter(function (t) { return now - t < 2500; }); taps.push(now);
+    if (taps.length < 5) return;
+    taps = [];
+    var show = tab.hidden;
+    try { localStorage.setItem(HOST, show ? '1' : '0'); } catch (e) {}
+    tab.hidden = !show;
+    document.querySelector('[data-tab="' + (show ? 'goodrec' : 'lineup') + '"]').click();
+  });
   window.goodRecView = view;
 })();

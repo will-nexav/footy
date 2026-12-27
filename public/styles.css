@@ -345,3 +345,5 @@ textarea { background: #0f1512; color: inherit; border: 1px solid #ffffff22; bor
 .gr-add input { flex: 1; }
 .gr-tools { flex-wrap: wrap; }
 @media (max-width: 560px) { .tabs button { padding: 10px 4px; font-size: 13px; white-space: nowrap; } }
+.tabs button[hidden] { display: none; }
+.logo { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
