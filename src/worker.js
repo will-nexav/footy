@@ -53,7 +53,38 @@ export class Store {
       return json({ ok: true, mvp });
     }
 
+    // Handoff: a player list waits here under an unguessable code for 24 hours, then is deleted.
+    // It is kept in its own object, never in the shared team data.
+    if (path === '/api/handoff' && request.method === 'POST') {
+      const text = await request.text();
+      if (text.length > 4000) return json({ error: 'too large' }, 413);
+      let names;
+      try { names = JSON.parse(text).names; } catch (e) { return json({ error: 'bad json' }, 400); }
+      if (!Array.isArray(names) || !names.length || names.length > 60 || names.some((n) => typeof n !== 'string' || n.length > 40)) return json({ error: 'bad list' }, 400);
+      const waiting = await this.state.storage.list({ prefix: 'h:' });
+      if (waiting.size >= 20) return json({ error: 'busy' }, 429);
+      const code = crypto.randomUUID().replace(/-/g, '');
+      await this.state.storage.put('h:' + code, { names, until: Date.now() + 86400000 });
+      if (!(await this.state.storage.getAlarm())) await this.state.storage.setAlarm(Date.now() + 86400000);
+      return json({ code });
+    }
+    if (path === '/api/handoff' && request.method === 'GET') {
+      const code = new URL(request.url).searchParams.get('code') || '';
+      const hit = /^[0-9a-f]{32}$/.test(code) ? await this.state.storage.get('h:' + code) : null;
+      if (!hit || hit.until < Date.now()) return json({ error: 'expired' }, 404);
+      return json({ names: hit.names });
+    }
+
     return json({ error: 'not found' }, 404);
+  }
+  async alarm() {
+    const waiting = await this.state.storage.list({ prefix: 'h:' });
+    let next = 0;
+    for (const [key, v] of waiting) {
+      if (v.until <= Date.now()) await this.state.storage.delete(key);
+      else next = next ? Math.min(next, v.until) : v.until;
+    }
+    if (next) await this.state.storage.setAlarm(next);
   }
 }
 
@@ -63,6 +94,9 @@ export default {
     if (url.pathname === '/api/state' || url.pathname === '/api/vote') {
       const stub = env.STORE.get(env.STORE.idFromName('team'));
       return stub.fetch(request);
+    }
+    if (url.pathname === '/api/handoff') {
+      return env.STORE.get(env.STORE.idFromName('handoff')).fetch(request);
     }
     return env.ASSETS.fetch(request);
   }

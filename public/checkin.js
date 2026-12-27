@@ -91,4 +91,18 @@
     document.querySelector('[data-tab="' + (show ? 'goodrec' : 'lineup') + '"]').click();
   });
   window.goodRecView = view;
+
+  // Private load link: /#load=<code>. Each code is applied once per browser, so a reload never re-adds removed players.
+  var m = /^#load=([0-9a-f]{32})$/.exec(location.hash), USED = 'footy-loaded', used = '';
+  try { used = localStorage.getItem(USED) || ''; } catch (e) {}
+  if (m && used !== m[1]) {
+    fetch('/api/handoff?code=' + m[1]).then(function (r) { if (!r.ok) throw new Error('expired'); return r.json(); }).then(function (d) {
+      addNames(d.names);
+      try { localStorage.setItem(USED, m[1]); localStorage.setItem(HOST, '1'); } catch (e) {}
+      tab.hidden = false; tab.click(); paint();
+    }).catch(function () {
+      var t = document.getElementById('toast'); t.textContent = 'This load link has expired.'; t.hidden = false;
+      setTimeout(function () { t.hidden = true; }, 4000);
+    });
+  }
 })();
