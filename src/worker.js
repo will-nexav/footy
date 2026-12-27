@@ -68,6 +68,10 @@ export class Store {
       if (!(await this.state.storage.getAlarm())) await this.state.storage.setAlarm(Date.now() + 86400000);
       return json({ code });
     }
+    if (path === '/api/handoff' && request.method === 'DELETE') {
+      const code = new URL(request.url).searchParams.get('code') || '';
+      return json({ deleted: /^[0-9a-f]{32}$/.test(code) && await this.state.storage.delete('h:' + code) });
+    }
     if (path === '/api/handoff' && request.method === 'GET') {
       const code = new URL(request.url).searchParams.get('code') || '';
       const hit = /^[0-9a-f]{32}$/.test(code) ? await this.state.storage.get('h:' + code) : null;

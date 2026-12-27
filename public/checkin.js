@@ -78,8 +78,15 @@
   // Host-only tab: hidden unless this browser turned it on. Five quick taps on the team name toggle it.
   var HOST = 'footy-host', tab = document.querySelector('[data-tab="goodrec"]'), logo = document.querySelector('.logo'), taps = [];
   function isHost() {
-    try { var v = localStorage.getItem(HOST); return v === '1' || (v === null && G.players.length > 0); } catch (e) { return false; }
+    try { return localStorage.getItem(HOST) === '1'; } catch (e) { return false; }
   }
+  // One-time reset, Dec 27: clear the first game's players and hide the tab again on every device.
+  try {
+    if (localStorage.getItem('footy-reset') !== '1227') {
+      G = { title: '', players: [] };
+      localStorage.removeItem(KEY); localStorage.removeItem(HOST); localStorage.setItem('footy-reset', '1227');
+    }
+  } catch (e) {}
   tab.hidden = !isHost();
   logo.addEventListener('click', function () {
     var now = Date.now(); taps = taps.filter(function (t) { return now - t < 2500; }); taps.push(now);
