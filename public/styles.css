@@ -322,3 +322,26 @@ textarea { background: #0f1512; color: inherit; border: 1px solid #ffffff22; bor
 
 .fx-guest { opacity: .85; border-style: dashed; }
 .guest-tag { font-size: 11px; font-weight: 700; color: #7FD4FF; text-transform: uppercase; letter-spacing: .06em; }
+
+/* Good Rec check-in */
+.gr { width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.gr input { height: 48px; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); padding: 0 14px; font: inherit; font-size: 16px; min-width: 0; }
+.gr textarea { width: 100%; font-size: 16px; }
+.gr-box, .gr-head { display: flex; flex-direction: column; gap: 12px; }
+.gr-count { display: flex; align-items: baseline; gap: 8px; color: var(--soft); }
+.gr-count b { font-family: 'Space Grotesk', sans-serif; font-size: 44px; line-height: 1; color: var(--text); }
+.gr-left { margin-left: auto; font-weight: 600; }
+.gr-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.gr-bar i { display: block; height: 100%; background: var(--lime); }
+.gr-list { display: flex; flex-direction: column; gap: 8px; }
+.gr-row { display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line2); background: var(--card); color: var(--text); font: inherit; font-size: 17px; text-align: left; }
+.gr-tick { width: 28px; height: 28px; flex: none; border-radius: 50%; border: 2px solid var(--line2); display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.gr-name { flex: 1; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.gr-at { font-size: 14px; color: var(--muted); }
+.gr-row.on { background: transparent; border-color: var(--line); }
+.gr-row.on .gr-tick { background: var(--lime); border-color: var(--lime); color: var(--bg); }
+.gr-row.rm .gr-tick, .gr-row.rm .gr-at { background: none; border-color: var(--orange); color: var(--orange); }
+.gr-add { display: flex; gap: 8px; }
+.gr-add input { flex: 1; }
+.gr-tools { flex-wrap: wrap; }
+@media (max-width: 560px) { .tabs button { padding: 10px 4px; font-size: 13px; white-space: nowrap; } }

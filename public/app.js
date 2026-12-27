@@ -608,6 +608,7 @@
     if (ui.tab === 'lineup') app.innerHTML = lineupView();
     else if (ui.tab === 'members') app.innerHTML = membersView();
     else if (ui.tab === 'matches') app.innerHTML = matchesView();
+    else if (ui.tab === 'goodrec') app.innerHTML = window.goodRecView();
     else { app.innerHTML = tacticsView(); paintBoard(); }
   }
 
