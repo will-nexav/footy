@@ -80,11 +80,11 @@
   function isHost() {
     try { return localStorage.getItem(HOST) === '1'; } catch (e) { return false; }
   }
-  // One-time reset, Dec 27: clear the first game's players and hide the tab again on every device.
+  // One-time reset, bumped after each game: clear the players and hide the tab again on every device.
   try {
-    if (localStorage.getItem('footy-reset') !== '1227') {
+    if (localStorage.getItem('footy-reset') !== '0101') {
       G = { title: '', players: [] };
-      localStorage.removeItem(KEY); localStorage.removeItem(HOST); localStorage.setItem('footy-reset', '1227');
+      localStorage.removeItem(KEY); localStorage.removeItem(HOST); localStorage.setItem('footy-reset', '0101');
     }
   } catch (e) {}
   tab.hidden = !isHost();
